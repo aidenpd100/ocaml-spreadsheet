@@ -1,0 +1,46 @@
+(** Handles JSON conversion between the OCaml backend and frontend.
+    Converts spreadsheet cells into JSON and extracts user input
+    from incoming JSON requests. *)
+
+(** Converts a single cell into JSON containing its coordinate,
+    raw input, displayed value, and value type. *)
+let cell_to_json (coord : Coord.t) (cell : Camlsheet.Sheet.cell) : Yojson.Safe.t =
+  let open Yojson.Safe in
+  `Assoc [
+    ("coord", `String (Coord.to_a1 coord));
+    ("raw", `String cell.raw);
+    ("value", `String (Camlsheet.Evaluator.value_to_grid_display cell.value));
+    ("type", `String (match cell.value with
+                      | Camlsheet.Evaluator.VNum _ -> "number"
+                      | Camlsheet.Evaluator.VText _ -> "string"
+                      | Camlsheet.Evaluator.VError _ -> "error"
+                      | Camlsheet.Evaluator.VEmpty -> "empty"))
+  ]
+
+(** Converts all affected cells into JSON after a spreadsheet update.
+    Uses the updated sheet and a list of affected coordinates to
+    retrieve their current values. Includes cleared cells so the
+    frontend knows which cells to remove. *)
+let changed_to_json (affected_sheet : Camlsheet.Sheet.t) (affected_coords : Coord.t list) : Yojson.Safe.t =
+  `List (List.map (fun coord ->
+    match Camlsheet.Sheet.get affected_sheet coord with
+    | Some cell -> cell_to_json coord cell
+    | None -> `Assoc [
+        ("coord", `String (Coord.to_a1 coord));
+        ("raw", `String "");
+        ("value", `String "");
+        ("type", `String "empty")]
+) affected_coords)
+
+(** Extracts the raw input from a JSON object.
+    Returns [Ok raw] if the input is valid, or [Error message]
+    if the raw field is missing or is not a string. *)
+let raw_of_json (json : Yojson.Safe.t) : (string, string) result =
+  match json with
+  | `Assoc fields -> (
+      match List.assoc_opt "raw" fields with
+      | Some (`String raw) -> Ok raw
+      | Some _ -> Error "The 'raw' field must be a string."
+      | None -> Error "Missing 'raw' field in JSON object."
+    )
+  | _ -> Error "Expected a JSON object."

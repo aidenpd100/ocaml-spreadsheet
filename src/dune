@@ -7,7 +7,6 @@
 (library
   (name json)
   (modules json)
-  (modules_without_implementation json)
   (libraries coord camlsheet yojson))
 
 (library
