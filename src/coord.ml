@@ -18,7 +18,7 @@ let letters_to_col_num (letters : string) : int =
   let col_num, _ = String.fold (String.rev letters) ~init:(0, 0) ~f:fold_fun in
   col_num
 
-let of_a1 (cell_ref_str : string) =
+let of_a1 (cell_ref_str : string) : Coord.t option =
   (* the leading letters are the column *)
   let letters = String.take_while cell_ref_str ~f:Char.is_alpha in
   (* everything after the letters should be the row number *)
@@ -26,8 +26,10 @@ let of_a1 (cell_ref_str : string) =
   (* converting column label to 1 based column index *)
   let col = letters_to_col_num letters in
   (* convert (digits, col) -> (row, col) 0 based *)
+  (* we use opt version here in case someone calls this from not inside the lexer *)
   match Int.of_string_opt digits with
   | Some row
+    (* the > is the coord compare so we have to specify that the row is to be treated as an int *)
     (* must be > 0 to be a valid row *)
     when Int.(row > 0)
          && (not (String.is_empty letters))             (* calling from lexer guarantees this is true *)
@@ -36,8 +38,34 @@ let of_a1 (cell_ref_str : string) =
   | _ -> None (* will only return None on invalid row numbers
                  when calling from lexer *)
 
-let create_coord _ _ = failwith "TODO"
-let get_row _ = failwith "TODO"
-let get_col _ = failwith "TODO"
-let to_a1 _ = failwith "TODO"
-let range _ _ = failwith "TODO"
+let create_coord (row : int) (col : int) : t = { row; col }
+let get_row (c : t) : int = c.row
+let get_col (c : t) : int = c.col
+
+let to_a1 (c : t) : string =
+  let rec col_letters n acc =
+    if n < 0 then
+      (* previous iteraion was the last letter *)
+      acc
+    else
+      (* the remainder of n mod 26 corresponds to the next letter to add to the front *)
+      let letter = Char.of_int_exn (Char.to_int 'A' + (n mod 26)) in
+      (* add letter to front of col & strip remainder for next iteration *)
+      col_letters ((n / 26) - 1) (String.make 1 letter ^ acc)
+  in
+  (* computing the column letters and sticking it in front of the row nunber (1 indexed) *)
+  (col_letters c.col "") ^ Int.to_string (c.row + 1)
+
+(* ordering the row and col nums b/c range requires low to high *)
+let order_coord_rows_and_cols (coord1 : t) (coord2 : t) : (int * int) * (int * int) =
+  (Int.min coord1.row coord2.row, Int.max coord1.row coord2.row),
+  (Int.min coord1.col coord2.col, Int.max coord1.col coord2.col)
+
+let range (coord1 : t) (coord2 : t) : t list =
+  (* ordering the coord corners *)
+  let (min_row, max_row), (min_col, max_col) = order_coord_rows_and_cols coord1 coord2 in
+  (* getting lists of ints for all numbers in range min to max for rows and cols *)
+  let rows = List.init (max_row - min_row + 1) (fun i -> min_row + i) in
+  let cols = List.init (max_col - min_col + 1) (fun i -> min_col + i) in
+  (* matching row to col and mapping pairings to coords *)
+  List.concat_map (fun row -> List.map (fun col -> { row; col }) cols) rows
