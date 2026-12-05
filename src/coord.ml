@@ -18,7 +18,7 @@ let letters_to_col_num (letters : string) : int =
   let col_num, _ = String.fold (String.rev letters) ~init:(0, 0) ~f:fold_fun in
   col_num
 
-let of_a1 (cell_ref_str : string) : Coord.t option =
+let of_a1 (cell_ref_str : string) : t option =
   (* the leading letters are the column *)
   let letters = String.take_while cell_ref_str ~f:Char.is_alpha in
   (* everything after the letters should be the row number *)
@@ -38,13 +38,19 @@ let of_a1 (cell_ref_str : string) : Coord.t option =
   | _ -> None (* will only return None on invalid row numbers
                  when calling from lexer *)
 
-let create_coord (row : int) (col : int) : t = { row; col }
+let create_coord (row : int) (col : int) : t option = 
+  if (Int.(row >= 0) && Int.(col >= 0)) then
+    Some { row; col }
+  else
+    None
+
 let get_row (c : t) : int = c.row
+
 let get_col (c : t) : int = c.col
 
 let to_a1 (c : t) : string =
   let rec col_letters n acc =
-    if n < 0 then
+    if Int.(n < 0) then
       (* previous iteraion was the last letter *)
       acc
     else
@@ -65,7 +71,7 @@ let range (coord1 : t) (coord2 : t) : t list =
   (* ordering the coord corners *)
   let (min_row, max_row), (min_col, max_col) = order_coord_rows_and_cols coord1 coord2 in
   (* getting lists of ints for all numbers in range min to max for rows and cols *)
-  let rows = List.init (max_row - min_row + 1) (fun i -> min_row + i) in
-  let cols = List.init (max_col - min_col + 1) (fun i -> min_col + i) in
+  let rows = List.range min_row (max_row + 1) in
+  let cols = List.range min_col (max_col + 1) in
   (* matching row to col and mapping pairings to coords *)
-  List.concat_map (fun row -> List.map (fun col -> { row; col }) cols) rows
+  List.concat_map rows ~f:(fun row -> List.map cols ~f:(fun col -> { row; col }))

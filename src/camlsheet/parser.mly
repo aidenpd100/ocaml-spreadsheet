@@ -20,7 +20,7 @@
 %%
 
 main:
-  | e = expr; EOF { e }
+  | e = expr; EOF                 { e }
 
 expr:
   | n = NUMBER                    { Num n }
@@ -34,7 +34,7 @@ expr:
   | f = FUNCTION_NAME; LPAREN; args = separated_list(COMMA, arg); RPAREN
                                   { Call (String.uppercase_ascii f, args) }
 
-/* Ranges are only allowed here, so "=A1:A3" alone is a syntax error. */
+/* Ranges are only allowed as an argument to a function, so "=A1:A3" alone is a syntax error. */
 arg:
   | a = REF; COLON; b = REF       { Range (a, b) }
   | e = expr                      { Expr e }
