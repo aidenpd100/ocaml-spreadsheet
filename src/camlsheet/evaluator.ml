@@ -106,4 +106,22 @@ let rec eval (lookup : Coord.t -> value) (e : Ast.expr) : value =
         match the function name and apply it *)
         apply_function name values
 
-let value_to_grid_display _v = failwith "TODO"
+(* each error type gets its own string repr for the UI *)
+let error_to_string (e : error) : string =
+  match e with
+  | Div_zero -> "#DIV/0!"
+  | Parse -> "#PARSE!"
+  | Name -> "#NAME?"
+  | Value -> "#VALUE!"
+  | Cycle -> "#CYCLE!"
+
+(* string reprs for each value for the UI *)
+let value_to_grid_display (v : value) : string =
+  match v with
+  (* %.10g drops trailing "." so whole numbers are displayed like integers
+     decimals stay decimals
+     and it rounds float noise, so 0.1 +. 0.2 shows as "0.3". *)
+  | VNum n -> Printf.sprintf "%.10g" n
+  | VText s -> s
+  | VEmpty -> ""
+  | VError e -> error_to_string e
