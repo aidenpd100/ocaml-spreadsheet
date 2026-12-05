@@ -50,7 +50,7 @@ let to_a1 (c : t) : string =
     else
       (* the remainder of n mod 26 corresponds to the next letter to add to the front *)
       let letter = Char.of_int_exn (Char.to_int 'A' + (n mod 26)) in
-      (* add letter to front of col & strip remainder for next iteration *)
+      (* add letter to front of col & shifting down for next iteration *)
       col_letters ((n / 26) - 1) (String.make 1 letter ^ acc)
   in
   (* computing the column letters and sticking it in front of the row nunber (1 indexed) *)
