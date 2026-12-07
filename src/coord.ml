@@ -18,6 +18,17 @@ let letters_to_col_num (letters : string) : int =
   let col_num, _ = String.fold (String.rev letters) ~init:(0, 0) ~f:fold_fun in
   col_num
 
+
+let col_num_to_letters (col_num : int) : string =
+  let rec aux (n : int) : string =
+    if Int.(n <= 0) then ""
+    else
+      let n' = n - 1 in
+      let letter = Char.of_int_exn (Char.to_int 'A' + (n' mod 26)) in
+      aux (n' / 26) ^ String.of_char letter
+  in
+  aux col_num
+
 let of_a1 (cell_ref_str : string) =
   (* the leading letters are the column *)
   let letters = String.take_while cell_ref_str ~f:Char.is_alpha in
@@ -36,8 +47,32 @@ let of_a1 (cell_ref_str : string) =
   | _ -> None (* will only return None on invalid row numbers
                  when calling from lexer *)
 
-let create_coord _ _ = failwith "TODO"
-let get_row _ = failwith "TODO"
-let get_col _ = failwith "TODO"
-let to_a1 _ = failwith "TODO"
-let range _ _ = failwith "TODO"
+let create_coord (row : int) (col : int) : t option =
+  if Int.(row < 0 || col < 0) then
+    None
+  else 
+    Some {row = row; col = col}
+
+let get_row (coord : t) : int =
+  coord.row
+
+let get_col (coord : t) : int =
+  coord.col
+
+let to_a1 (coord: t) : string =
+  let col_letters = col_num_to_letters (coord.col + 1) in
+  let row_number = coord.row + 1 in
+  Printf.sprintf "%s%d" col_letters row_number
+
+let range (c1 : t) (c2 : t) : t list = 
+  Int.(let min_row = Int.min c1.row c2.row in
+  let max_row = Int.max c1.row c2.row in
+  let min_col = Int.min c1.col c2.col in
+  let max_col = Int.max c1.col c2.col in
+  let rec aux row col acc =
+    if row > max_row then List.rev acc
+    else if col > max_col then aux (row + 1) min_col acc
+    else aux row (col + 1) ({ row; col } :: acc)
+  in
+  aux min_row min_col [])
+  
