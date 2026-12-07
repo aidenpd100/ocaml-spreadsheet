@@ -12,5 +12,4 @@
 (library
   (name persistence)
   (modules persistence)
-  (modules_without_implementation persistence)
   (libraries coord camlsheet yojson))

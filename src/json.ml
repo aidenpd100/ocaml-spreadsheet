@@ -17,6 +17,23 @@ let cell_to_json (coord : Coord.t) (cell : Camlsheet.Sheet.cell) : Yojson.Safe.t
                       | Camlsheet.Evaluator.VEmpty -> "empty"))
   ]
 
+let json_to_cell (json : Yojson.Safe.t) : (Coord.t * string, string) result =
+  match json with
+  | `Assoc fields -> (
+      match List.assoc_opt "raw" fields,
+      List.assoc_opt "coord" fields with
+      | Some (`String raw), Some (`String coord_str) -> (
+          match Coord.of_a1 coord_str with
+          | Some coord -> Ok (coord, raw)
+          | None -> Error "Invalid cell coordinate."
+        )
+      | None, _ -> Error "Missing 'raw' field in JSON object."
+      | _, None -> Error "Missing 'coord' field in JSON object."
+      | Some (`String _), Some _ -> Error "The 'coord' field must be a string."
+      | Some _, _ -> Error "The 'raw' field must be a string."
+    )
+  | _ -> Error "Expected a JSON object."
+
 (** Converts all affected cells into JSON after a spreadsheet update.
     Uses the updated sheet and a list of affected coordinates to
     retrieve their current values. Includes cleared cells so the

@@ -6,6 +6,9 @@
     raw input, displayed value, and value type. *)
 val cell_to_json : Coord.t -> Camlsheet.Sheet.cell -> Yojson.Safe.t
 
+(** Converts a JSON object into a single cell. *)
+val json_to_cell : Yojson.Safe.t -> (Coord.t * string, string) result
+
 (** Converts all affected cells into JSON after a spreadsheet update.
     Uses the updated sheet and a list of affected coordinates to
     retrieve their current values. Includes cleared cells so the
