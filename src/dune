@@ -12,4 +12,4 @@
 (library
   (name persistence)
   (modules persistence)
-  (libraries coord camlsheet yojson))
+  (libraries coord camlsheet yojson json))
