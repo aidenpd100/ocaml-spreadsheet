@@ -21,6 +21,7 @@ let parse_cell raw_cell_text : (Ast.expr, string) result =
   match String.chop_prefix cell_text ~prefix:"=" with
   | Some formula -> parse formula (* = -> formula *)
   | None -> (* no = -> see if its a number or a string *)
+    (* try to create a float out of what looks to be a number *)
     (match if looks_like_number raw_cell_text then Float.of_string_opt raw_cell_text else None with
      | Some n -> Ok (Ast.Num n)             (* number -> create Num AST singleton *)
      | None -> Ok (Ast.Str raw_cell_text))  (* not a number means its a string -> create Str AST singleton *)

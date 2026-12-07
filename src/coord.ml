@@ -18,18 +18,7 @@ let letters_to_col_num (letters : string) : int =
   let col_num, _ = String.fold (String.rev letters) ~init:(0, 0) ~f:fold_fun in
   col_num
 
-
-let col_num_to_letters (col_num : int) : string =
-  let rec aux (n : int) : string =
-    if Int.(n <= 0) then ""
-    else
-      let n' = n - 1 in
-      let letter = Char.of_int_exn (Char.to_int 'A' + (n' mod 26)) in
-      aux (n' / 26) ^ String.of_char letter
-  in
-  aux col_num
-
-let of_a1 (cell_ref_str : string) =
+let of_a1 (cell_ref_str : string) : t option =
   (* the leading letters are the column *)
   let letters = String.take_while cell_ref_str ~f:Char.is_alpha in
   (* everything after the letters should be the row number *)
@@ -37,8 +26,10 @@ let of_a1 (cell_ref_str : string) =
   (* converting column label to 1 based column index *)
   let col = letters_to_col_num letters in
   (* convert (digits, col) -> (row, col) 0 based *)
+  (* we use opt version here in case someone calls this from not inside the lexer *)
   match Int.of_string_opt digits with
   | Some row
+    (* the > is the coord compare so we have to specify that the row is to be treated as an int *)
     (* must be > 0 to be a valid row *)
     when Int.(row > 0)
          && (not (String.is_empty letters))             (* calling from lexer guarantees this is true *)
@@ -59,20 +50,30 @@ let get_row (coord : t) : int =
 let get_col (coord : t) : int =
   coord.col
 
-let to_a1 (coord: t) : string =
-  let col_letters = col_num_to_letters (coord.col + 1) in
-  let row_number = coord.row + 1 in
-  Printf.sprintf "%s%d" col_letters row_number
-
-let range (c1 : t) (c2 : t) : t list = 
-  Int.(let min_row = Int.min c1.row c2.row in
-  let max_row = Int.max c1.row c2.row in
-  let min_col = Int.min c1.col c2.col in
-  let max_col = Int.max c1.col c2.col in
-  let rec aux row col acc =
-    if row > max_row then List.rev acc
-    else if col > max_col then aux (row + 1) min_col acc
-    else aux row (col + 1) ({ row; col } :: acc)
+let to_a1 (c : t) : string =
+  let rec col_letters n acc =
+    if Int.(n < 0) then
+      (* previous iteraion was the last letter *)
+      acc
+    else
+      (* the remainder of n mod 26 corresponds to the next letter to add to the front *)
+      let letter = Char.of_int_exn (Char.to_int 'A' + (n mod 26)) in
+      (* add letter to front of col & shifting down for next iteration *)
+      col_letters ((n / 26) - 1) (String.make 1 letter ^ acc)
   in
-  aux min_row min_col [])
-  
+  (* computing the column letters and sticking it in front of the row nunber (1 indexed) *)
+  (col_letters c.col "") ^ Int.to_string (c.row + 1)
+
+(* ordering the row and col nums b/c range requires low to high *)
+let order_coord_rows_and_cols (coord1 : t) (coord2 : t) : (int * int) * (int * int) =
+  (Int.min coord1.row coord2.row, Int.max coord1.row coord2.row),
+  (Int.min coord1.col coord2.col, Int.max coord1.col coord2.col)
+
+let range (coord1 : t) (coord2 : t) : t list =
+  (* ordering the coord corners *)
+  let (min_row, max_row), (min_col, max_col) = order_coord_rows_and_cols coord1 coord2 in
+  (* getting lists of ints for all numbers in range min to max for rows and cols *)
+  let rows = List.range min_row (max_row + 1) in
+  let cols = List.range min_col (max_col + 1) in
+  (* matching row to col and mapping pairings to coords *)
+  List.concat_map rows ~f:(fun row -> List.map cols ~f:(fun col -> { row; col }))

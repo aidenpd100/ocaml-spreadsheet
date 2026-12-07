@@ -24,11 +24,3 @@ and arg =                             (** arguments for calls; ex: SUM(1, A1:A10
  also cells de-deplicated
  ex: [refs SUM(a1, 4, b2) = [A1; B2]]*)
 val refs : expr -> Coord.t list
-
-(** [to_string e] converts an expr to a string,
-    adding parentheses where precedence requires them.
-    allows for a property test later where a parsed expr
-    turned into a string and parsed again should match
-    the original expr
-    [Formula.parse (to_string e) = Ok e]. *)
-val to_string : expr -> string

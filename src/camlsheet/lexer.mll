@@ -52,7 +52,7 @@ rule token = parse
 | ':'
     { COLON }
 | eof
-    (* unlike the demo, end of file is the normal way a formula ends *)
+    (* end of file is the normal way a formula ends *)
     { EOF }
 | _
     { raise (Error (Printf.sprintf "At offset %d: unexpected character\n"
