@@ -12,7 +12,9 @@
 
 (** What the functor needs to know about a key: how to compare two keys (to store them in maps and sets) and how to print them (for errors and tests) *)
 module type Key = sig
-  type t [@@deriving compare, sexp]
+  type t
+
+  val compare : t -> t -> int
 end
 
 module type S = sig
@@ -82,8 +84,8 @@ module type S = sig
       once *)
   val recalc_plan_many : t -> key list -> plan
 
-  (** Debugging and testing: every edge as [(k, dependency)] pairs *)
-  val to_sexp : t -> Core.Sexp.t
+  (** Every edge as [(k, dependency)] pairs, sorted by [k] then dependency. For tests and debugging. *)
+  val edges : t -> (key * key) list
 end
 
 (** Build a dependency graph over any key type *)
