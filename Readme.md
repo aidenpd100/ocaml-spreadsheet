@@ -4,7 +4,7 @@
 
 **Working**
 - Lexer (ocamllex) and parser (Menhir): numbers, cell refs, `+ - * /`, unary minus, parentheses, function calls with ranges (`SUM(A1:B3, 5)`)
-- Precedence:  unary minus binds tightest, then `*` and `/`, then `+` and `-`;
+- Precedence:  unary minus binds tightest, then `*` and `/`, then `+` and `-`
 - Errors come back as `Error "At offset N: ..."` (bad cell ref, bad character, syntax error)
 - `Formula.parse_cell`: `=...` is a formula, a number is `Num`, anything else is text
 - Evaluator: arithmetic, plus `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`
@@ -21,8 +21,11 @@
 **Not done yet**
 - Leading zeros are accepted (`A01` reads as `A1`)
 
-**Try it**
+**If you wanna test it**
     dune utop src
     Camlsheet.Formula.parse_cell "=SUM(A1:A3, 5)";;
 
-**Tests:** `test/tests.ml` (Coord, Formula, Evaluator)
+**Tests:** `test/test_interpreter.ml` (Formula, Evaluator); Coord is tested in `test/test_coord.ml`
+
+**AI Usage:**
+- My guy Claude has been the most helpful with giving skeletons of code to work with and providing test cases to close in on completing the coverage 

@@ -54,6 +54,9 @@ module Evaluator_tests = struct
 
   let c s = Option.get (Coord.of_a1 s)
 
+  (* parse a cell's text and evaluate it against the mock sheet *)
+  let run s = eval (lookup cells) (Result.get_ok (Formula.parse_cell s))
+
   let eval_test _ =
     let ev e = eval (lookup cells) e in
     (* atoms *)
@@ -81,8 +84,35 @@ module Evaluator_tests = struct
     (* error (Ref A3 is the Div_zero error) takes higher precedence over error due to text *)
     assert_equal (VError Div_zero) (ev (Binop (Add, Ref (c "A3"), Str "hi")))
 
+  let function_test _ =
+    assert_equal (VNum 6.) (run "=SUM(1, 2, 3)");
+    assert_equal (VNum 2.) (run "=SUM(A1:A2)");             (* text in range skipped *)
+    assert_equal (VNum 2.) (run "=AVG(A1:A2, B1)");         (* text and empty skipped *)
+    assert_equal (VError Div_zero) (run "=AVG()");          (* csl length = 0 so divide by zero error*)
+    assert_equal (VNum 1.) (run "=MIN(3, 1, 2)");           (* MIN testing *)
+    assert_equal (VNum 0.) (run "=MIN()");                  (* MIN on no args -> 0 *)
+    assert_equal (VNum 3.) (run "=MAX(3, 1, 2)");           (* MAX testing *)
+    assert_equal (VNum 0.) (run "=MAX()");                  (* MAX on no args -> 0 *)
+    assert_equal (VNum 1.) (run "=COUNT(A1:A2, B1)");       (* text and empty not counted *)
+    assert_equal (VError Div_zero) (run "=SUM(A1:A3)");     (* error in range *)
+    assert_equal (VError Value) (run "=SUM(A2)");           (* text passed directly *)
+    assert_equal (VError Name) (run "=FOO(1)")              (* unknown function *)
+
+  let display_test _ =
+    assert_equal "5" (value_to_grid_display (VNum 5.));
+    assert_equal "2.5" (value_to_grid_display (VNum 2.5));
+    assert_equal "hi" (value_to_grid_display (VText "hi"));
+    assert_equal "" (value_to_grid_display VEmpty);
+    assert_equal "#DIV/0!" (value_to_grid_display (VError Div_zero));
+    assert_equal "#PARSE!" (value_to_grid_display (VError Parse));
+    assert_equal "#NAME?" (value_to_grid_display (VError Name));
+    assert_equal "#VALUE!" (value_to_grid_display (VError Value));
+    assert_equal "#CYCLE!" (value_to_grid_display (VError Cycle))
+
   let series = "Evaluator tests" >::: [
-    "eval" >:: eval_test
+    "eval" >:: eval_test;
+    "function test" >:: function_test;
+    "display test" >:: display_test
   ]
 end
 
