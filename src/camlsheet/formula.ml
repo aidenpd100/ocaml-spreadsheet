@@ -8,10 +8,13 @@ let parse (formula : string) : (Ast.expr, string) result =
   | e -> Ok e                               (* able to parse the formula into tokens & grammar followed *)
   | exception Lexer.Error msg -> Error msg  (* characters don't form a valid token *)
   | exception Parser.Error ->               (* valid tokens but grammar rules violated *)
+    (* Lexing.lexeme_start lexbuf holds the position
+       of the last token the elxer gave the parser
+       so its the one that broke the grammar *)
     Error (sprintf "At offset %d: syntax error" (Lexing.lexeme_start lexbuf))
 
-(* a number has only: digits + - .*)
-let looks_like_number (raw_cell_text : string) =
+(* each character must be a digit or '.', '+', '-' *)
+let looks_like_number (raw_cell_text : string) : bool =
   String.for_all raw_cell_text ~f:(fun c -> Char.is_digit c || String.mem ".+-" c)
 
 let parse_cell raw_cell_text : (Ast.expr, string) result =
@@ -19,9 +22,9 @@ let parse_cell raw_cell_text : (Ast.expr, string) result =
   let cell_text = String.strip raw_cell_text in
   (* seeing if cell has a formula or is just an expression *)
   match String.chop_prefix cell_text ~prefix:"=" with
-  | Some formula -> parse formula (* = -> formula *)
-  | None -> (* no = -> see if its a number or a string *)
+  | Some formula -> parse formula (* '=' -> it's a formula *)
+  | None -> (* no '=' -> see if its a number or a string *)
     (* try to create a float out of what looks to be a number *)
-    (match if looks_like_number raw_cell_text then Float.of_string_opt raw_cell_text else None with
+    (match if looks_like_number cell_text then Float.of_string_opt cell_text else None with
      | Some n -> Ok (Ast.Num n)             (* number -> create Num AST singleton *)
-     | None -> Ok (Ast.Str raw_cell_text))  (* not a number means its a string -> create Str AST singleton *)
+     | None -> Ok (Ast.Str raw_cell_text))  (* not a number means its a string -> create str AST singleton *)

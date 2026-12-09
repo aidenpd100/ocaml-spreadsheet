@@ -5,6 +5,7 @@ open Ast
 type error = Div_zero | Parse | Name | Value | Cycle
 [@@deriving equal, sexp]
 
+(* the 4 evaluation variants : number, text, empty, error *)
 type value =
   | VNum of float
   | VText of string
@@ -13,98 +14,128 @@ type value =
 [@@deriving equal, sexp]
 
 (* extracts the number from a value; empty counts as 0.
-   Text and errors are handled before this is called, so the last case never runs. *)
+   note - text and errors are handled before this is called
+   so the last case never runs
+   just there for robustness *)
 let num_cleaner (v : value) : float =
   match v with
   | VNum n -> n
   | VEmpty -> 0.
   | VText _ | VError _ -> 0.
 
+(* gets the first error (option) in an evaluated list of args *)
 let find_first_error_opt (args : value list) : value option =
+  (* finds the first error and returns it as an option *)
   List.find_map
     (fun arg -> match arg with
     | VError e -> Some (VError e)
     | _ -> None)
     args
 
+(* aux function for the Call match in the eval function *)
 let apply_function (name : string) (values : value list) : value =
   (* first - propogate error if one exists *)
   match find_first_error_opt values with
   | Some err -> err
   | None ->
-    (* text is not allowed on these functions - value error *)
+    (* next - although text from a range got skipped,
+       if an expr arg evaluates to a text value, that's a value error b/c
+       we decided we want our functions to work only on numbers 
+       so check if there's any text left *)
     if List.exists (fun v -> match v with VText _ -> true | _ -> false) values then
       VError Value
     else
-      (* skipping empty cells and getting all of the actual numbers from values *)
+      (* now we need the actual numbers for our functions
+         so it's getting all of the actual numbers from values 
+         and skipping empty cells *)
       let nums = List.filter_map (fun v -> match v with VNum n -> Some n | _ -> None) values in
+      (* match the function name *)
       (match name with
-        (* SUM -> sum the nums *)
+        (* SUM -> add up the nums *)
         | "SUM" -> VNum (List.fold_left (+.) 0. nums)
-        (* check for divide by zero - then average the nums *)
+        (* AVG -> check for a division by zero - then average the nums *)
         | "AVG" ->
           let nums_len = List.length nums in
           if (nums_len = 0) then
             VError Div_zero
           else
             VNum ((List.fold_left (+.) 0. nums) /. (Int.to_float nums_len))
-        (* find minimum num *)
+        (* MIN -> find minimum num *)
         | "MIN" ->
           (match nums with
           | [] -> VNum 0.
           | first_num :: t -> VNum (List.fold_left Float.min first_num t))
-        (* find maximum num *)
+        (* MAX -> find maximum num *)
         | "MAX" ->
           (match nums with
           | [] -> VNum 0.
           | first_num :: t -> VNum (List.fold_left Float.max first_num t))
-        (* count the number of elements*)
+        (* COUNT -> count the number of elements *)
         | "COUNT" -> VNum (Int.to_float (List.length nums))
+        (* function name doesn't match -> name error *)
         | _ -> VError Name)
 
+(* main evaluator
+   lookup - the function that gets us the value of a cell
+   e - the AST (generated from the parser) we're evaluating *)
 let rec eval (lookup : Coord.t -> value) (e : Ast.expr) : value =
   match e with
-  | Num n -> VNum n
-  | Str s -> VText s
-  | Ref c -> lookup c
+  | Num n -> VNum n     (* Num is a number*)
+  | Str s -> VText s    (* Str is text *)
+  | Ref c -> lookup c   (* cell reference is whatever the lookup says it's value is *)
+  (* Neg is the negation of whatever number inner expression evaluates to *)
   | Neg v ->
-    (* value inside negation must be a number, otherwise error *)
+    (* value inside negation must be a number, o/w error *)
     (match eval lookup v with
-     | VNum f -> VNum (Float.neg f)
-     | VEmpty -> VNum 0.          (* empty cells treated as zero *)
-     | VError e -> VError e
-     | VText _ -> VError Value)   (* value error if it's not a number *)
+     | VNum f -> VNum (Float.neg f)   (* number -> negated number *)
+     | VEmpty -> VNum 0.              (* empty cells treated as zero -> zero *)
+     | VError e -> VError e           (* propogate error *)
+     | VText _ -> VError Value)       (* text (not a number) -> value error *)
+  (* perform the binary operator on the evaluation of left and right exprs *)
   | Binop (op, l, r) ->
-    (* evaluate l and r *)
+    (* first - evaluate l and r *)
     (match eval lookup l, eval lookup r with
-     | VError e, _ -> VError e     (* error on the left (takes priority if both sides have errors) *)
-     | _, VError e -> VError e     (* error on the right *)
-     | VText _, _ -> VError Value  (* text on either side is the same error *)
-     | _, VText _ -> VError Value
-     (* either numbers or empty, which is zero *)
+    (* next - handle all the error situations *)
+     | VError e, _ -> VError e     (* error on the left -> propogate it (takes priority if both sides have errors) *)
+     | _, VError e -> VError e     (* error on the right -> propogate it*)
+     | VText _, _ -> VError Value  (* text on left -> value error *)
+     | _, VText _ -> VError Value  (* text on right -> value error *)
+     (* now we know : left and right values are either numbers of empty (will treat as zero) *)
      | lval, rval ->
+       (* extracting the nums out of the left and right and treating empty as 0 *)
        let lv, rv = num_cleaner lval, num_cleaner rval in
+       (* finally - performing the binary operation *)
        (match op with
         | Add -> VNum (lv +. rv)
         | Sub -> VNum (lv -. rv)
         | Mul -> VNum (lv *. rv)
+        (* check for divide by zero
+           then perform the division *)
         | Div -> if rv = 0. then VError Div_zero else VNum (lv /. rv)))
+  (* this is a function call w/ a function name (not validated) and the arguments as a comma separated list *)
   | Call (name, args) ->
+    (* evaluate each argument and put em all in a list *)
     let values =
-      (* range returns a list so we wrap expr in a list as well and then join them *)
+      (* small challenge here : range returns a list
+        so we wrap the exprs in a list as well
+        and then join em all *)
       List.concat_map
         (fun arg ->
           match arg with
-          | Expr e -> [ eval lookup e ]
+          | Expr e -> [ eval lookup e ] (* evaluate expr and wrap in list *)
           | Range (a, b) ->
-            (* filtering out text b/c functions skip them *)
+            (* first - get a list of cell evaluations in the range
+               next - filter out text b/c functions over ranges skip text
+               ex: you sum a column with a text header -> that header gets ignored *)
             List.filter
               (fun v -> match v with VText _ -> false | _ -> true)
               (List.map lookup (Coord.range a b))) 
         args in
-        (* check for errors in values
-        match the function name and apply it *)
-        apply_function name values
+      (* Now we can try to run the function w/ our args
+         1. check for errors in values
+         2. match the function name
+         3. apply it *)
+      apply_function name values
 
 (* each error type gets its own string repr for the UI *)
 let error_to_string (e : error) : string =
@@ -122,6 +153,6 @@ let value_to_grid_display (v : value) : string =
      decimals stay decimals
      and it rounds float noise, so 0.1 +. 0.2 shows as "0.3". *)
   | VNum n -> Printf.sprintf "%.10g" n
-  | VText s -> s
-  | VEmpty -> ""
-  | VError e -> error_to_string e
+  | VText s -> s  (* text -> the string it has *)
+  | VEmpty -> ""  (* empty -> an empty string*)
+  | VError e -> error_to_string e (* error -> convert to string form *)

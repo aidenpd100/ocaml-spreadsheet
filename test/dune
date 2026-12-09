@@ -1,6 +1,6 @@
 (test
- (name tests)
- (modules tests)
+ (name test_interpreter)
+ (modules test_interpreter)
  (libraries camlsheet coord ounit2 sexplib0))
 
 (test

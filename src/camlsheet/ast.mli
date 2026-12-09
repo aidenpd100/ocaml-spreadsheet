@@ -10,7 +10,7 @@ type expr =
   | Ref of Coord.t                    (** a reference to another cell by coordinates *)
   | Neg of expr                       (** unary minus *)
   | Binop of binop * expr * expr      (** operator on 2 expressions *)
-  | Call of string * arg list         (** function names (stored in uppercase): SUM, AVG, MIN, MAX  args defined below *)
+  | Call of string * arg list         (** function names (stored in uppercase): SUM, AVG, MIN, MAX, COUNT  args defined below *)
 
 and arg =                             (** arguments for calls; ex: SUM(1, A1:A10, -(MIN(10, -3))) *)
   | Expr of expr                      (** any of the expressions above are valid in a function call *)
