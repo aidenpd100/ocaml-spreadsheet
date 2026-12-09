@@ -1,3 +1,19 @@
 (test
  (name tests)
+ (modules tests)
  (libraries camlsheet coord ounit2 sexplib0))
+
+(test
+ (name test_coord)
+ (modules test_coord)
+ (libraries coord ounit2))
+
+(test
+ (name test_json)
+ (modules test_json)
+ (libraries camlsheet coord json yojson ounit2))
+
+(test
+ (name test_persistence)
+ (modules test_persistence)
+ (libraries camlsheet coord json persistence yojson ounit2))
