@@ -49,7 +49,7 @@ let test_with_limit_trims _ =
 
 let prop_undo_push =
   QCheck.Test.make ~count:500 ~name:"undo (push h x) gives back h's state"
-    QCheck.(pair (small_list small_int) small_int)
+    QCheck.(pair (list_small nat_small) nat_small)
     (fun (xs, x) ->
       let h = List.fold_left H.push (H.create 0) xs in
       match H.undo (H.push h x) with
