@@ -1,19 +1,13 @@
-(* Tests for the Depgraph library.
-
-   Three groups:
-   1. Edges:        set_deps / remove / deps / dependents / keys / edges keep
-                    the forward and reverse maps correct.
-   2. recalc_plan:  hand-built graphs (chains, diamonds, cycles) where we know
-                    exactly what the plan should be.
-   3. Properties:   QCheck generates hundreds of random graphs and checks
-                    rules that must hold for every graph, to catch cases the
-                    hand-written tests didn't think of.
-
-   Throughout, "X depends on Y" means X reads Y, like a cell formula =Y. *)
+(* 
+   Three groups of tests:
+   1. Edges: set_deps / remove / deps / dependents / keys / edges keep the forward and reverse maps correct.
+   2. recalc_plan: hand-built graphs (chains, diamonds, cycles) where we know exactly what the plan should be.
+   3. Properties: QCheck generates hundreds of random graphs and checks rules that must hold for every graph, to catch cases the hand-written tests didn't think of.
+*)
 
 open OUnit2
 
-(* Use string keys for tests so they read like spreadsheet cells. String satisfies Depgraph.Key since it has [compare] *)
+(* Use string keys for tests so they read like spreadsheet cells. String satisfies Depgraph.Key since it has compare *)
 module G = Depgraph.Make (String)
 
 (* Build a graph from (key, its dependencies) pairs, applied left to right.
@@ -189,8 +183,8 @@ module IS = Set.Make (Int)
    0-3 keys". *)
 let gen_edits =
   QCheck.(
-    list_of_size Gen.(0 -- 25)
-      (pair (int_bound 7) (list_of_size Gen.(0 -- 3) (int_bound 7))))
+    list_size Gen.(0 -- 25)
+      (pair (int_bound 7) (list_size Gen.(0 -- 3) (int_bound 7))))
 
 let build edits = List.fold_left (fun g (k, ds) -> IG.set_deps g k ds) IG.empty edits
 let all_keys = List.init 8 Fun.id
@@ -229,8 +223,8 @@ let prop_last_write_wins =
    - same_set: the plan contains exactly the keys reachable from the start
      (computed here with a simple, separate search), so nothing affected is
      missed and nothing unaffected is included.
-   - no_dups:  each of those keys appears once, in order or in_cycle.
-   - topo:     in order, every key comes after each of its dependencies that
+   - no_dups: each of those keys appears once, in order or in_cycle.
+   - topo: in order, every key comes after each of its dependencies that
      are also in order, and no key in order depends on a key in in_cycle. *)
 let prop_plan =
   QCheck.Test.make ~count:1000 ~name:"recalc_plan is a valid partial order"
