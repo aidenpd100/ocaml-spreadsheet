@@ -17,3 +17,8 @@
  (name test_persistence)
  (modules test_persistence)
  (libraries camlsheet coord json persistence yojson ounit2))
+
+ (test
+ (name test_depgraph)
+ (modules test_depgraph)
+ (libraries depgraph camlsheet ounit2 qcheck-core qcheck-ounit))
