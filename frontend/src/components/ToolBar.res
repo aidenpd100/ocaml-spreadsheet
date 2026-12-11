@@ -13,7 +13,7 @@ let make = () => {
 
         <div className="sheet-dimensions">
             <button className="dimensions-dropdown">
-                {React.string("26 x 100")}
+                {React.string("15 x 20")}
                 <Icons.ChevronDownIcon/>
             </button>
         </div>

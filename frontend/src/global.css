@@ -126,3 +126,44 @@ input {
     height: 36px;
     font-size: 14px;
 }
+
+.spreadsheet-cell{
+    width: 100px;
+    height: 28px;
+    border: 1px solid #e5e7eb;
+    background-color: #ffffff;
+    font-size: 14px;
+    vertical-align: center;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    flex-shrink: 0;
+}
+
+.spreadsheet-grid {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+}
+
+.spreadsheet-row {
+    display: flex;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.spreadsheet {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.app-header,
+.toolbar,
+.formula-bar {
+    flex-shrink: 0;
+}

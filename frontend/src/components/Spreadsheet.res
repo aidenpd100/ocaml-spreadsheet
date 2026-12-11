@@ -4,5 +4,6 @@ let make = () => {
     <Header />
     <ToolBar />
     <FormulaBar />
+    <Grid />
   </div>
 }
