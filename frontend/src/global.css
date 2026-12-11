@@ -15,6 +15,21 @@ input {
     font-family: inherit;
 }
 
+/* Spreadsheet Container */
+
+.spreadsheet {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.app-header,
+.toolbar,
+.formula-bar {
+    flex-shrink: 0;
+}
+
 /* Header */
 
 .app-header {
@@ -31,7 +46,7 @@ input {
     font-weight: 600;
 }
 
-.header-actions{
+.header-actions {
     display: flex;
     gap: 8px;
     align-items: center;
@@ -57,6 +72,8 @@ input {
     border: 1px solid #171717;
 }
 
+/* Toolbar */
+
 .toolbar {
     display: flex;
     justify-content: space-between;
@@ -64,20 +81,21 @@ input {
     padding: 16px 24px;
 }
 
+.undo-redo {
+    display: flex;
+    gap: 8px;
+}
+
 .undo-redo button {
-    padding: 4px 4px;
+    padding: 4px;
     border-radius: 6px;
     font-size: 14px;
     font-weight: 500;
     cursor: pointer;
 }
 
-.undo-redo {
-    display: flex;
-    gap: 8px;
-}
-
-.undo-button, .redo-button {
+.undo-button,
+.redo-button {
     background-color: #ffffff;
     color: #171717;
     border: 1px solid #d1d5db;
@@ -98,6 +116,8 @@ input {
     gap: 8px;
 }
 
+/* Formula Bar */
+
 .formula-bar {
     display: flex;
     align-items: center;
@@ -110,6 +130,8 @@ input {
     padding: 8px 12px;
     border: 1px solid #d1d5db;
     border-radius: 0 6px 6px 0;
+    height: 36px;
+    font-size: 14px;
 }
 
 .cell-reference {
@@ -122,23 +144,7 @@ input {
     background-color: #E2E2E2;
 }
 
-.formula-input {
-    height: 36px;
-    font-size: 14px;
-}
-
-.spreadsheet-cell{
-    width: 100px;
-    height: 28px;
-    border: 1px solid #e5e7eb;
-    background-color: #ffffff;
-    font-size: 14px;
-    vertical-align: center;
-    display: flex;
-    align-items: center;
-    padding: 0 8px;
-    flex-shrink: 0;
-}
+/* Spreadsheet Grid */
 
 .spreadsheet-grid {
     display: flex;
@@ -153,17 +159,69 @@ input {
     display: flex;
     flex-direction: row;
     flex-shrink: 0;
+    width: max-content;
 }
 
-.spreadsheet {
+.spreadsheet-cell {
+    width: 100px;
+    height: 28px;
+    border: 1px solid #e5e7eb;
+    background-color: #ffffff;
+    font-size: 14px;
     display: flex;
-    flex-direction: column;
-    height: 100vh;
-    overflow: hidden;
+    align-items: center;
+    padding: 0 8px;
+    flex-shrink: 0;
 }
 
-.app-header,
-.toolbar,
-.formula-bar {
+/* Column Headers */
+
+.column-headers {
+    display: flex;
     flex-shrink: 0;
+    width: max-content;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+}
+
+.column-header {
+    width: 100px;
+    height: 28px;
+    flex-shrink: 0;
+    border: 1px solid #e5e7eb;
+    background-color: #f9fafb;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Row and Corner Headers */
+
+.row-header,
+.corner-header {
+    width: 40px;
+    height: 28px;
+    flex-shrink: 0;
+    border: 1px solid #e5e7eb;
+    background-color: #f9fafb;
+    font-size: 14px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.row-header {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+}
+
+.corner-header {
+    position: sticky;
+    left: 0;
+    z-index: 3;
 }
