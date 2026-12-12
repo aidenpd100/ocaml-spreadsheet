@@ -1,5 +1,5 @@
 @react.component
-let make = () => {
+let make = (~selectedCell: Coord.t, ~onSelectCell: Coord.t => unit,) => {
     let numRows = 26
     let numCols = 26
 
@@ -8,23 +8,44 @@ let make = () => {
         index => String.fromCharCode(65 + index)
     )
 
-    let columnHeaders = Array.map(columnLabels, label =>
-        <div className="column-header" key={label}>
+    let columnHeaders = Array.mapWithIndex(columnLabels, (label, colIndex) => {
+        let className = if colIndex == selectedCell.col {
+            "column-header selected"
+        } else {
+            "column-header"
+        }
+
+        <div className={className} key={label}>
             {React.string(label)}
         </div>
-    )
+    })
 
     let values = Array.fromInitializer(~length=numRows, _ => {
         Array.fromInitializer(~length=numCols, _ => "")
     })
 
     let rows = Array.mapWithIndex(values, (row, rowIndex) => {
-        let cells = Array.mapWithIndex(row, (value, colIndex) =>
-            <Cell key={Int.toString(colIndex)} value={value} />
-        )
+        let cells = Array.mapWithIndex(row, (value, colIndex) => {
+            let coord = Coord.create(rowIndex, colIndex)
+
+            let isSelected = coord == selectedCell
+
+            <Cell
+                key={Int.toString(colIndex)}
+                value={value}
+                isSelected={isSelected}
+                onSelect={() => onSelectCell(coord)}
+            />
+        })
+
+        let rowHeaderClass = if rowIndex == selectedCell.row {
+            "row-header selected"
+        } else {
+            "row-header"
+        }
 
         <div className="spreadsheet-row" key={Int.toString(rowIndex)}>
-            <div className="row-header">
+            <div className={rowHeaderClass}>
                 {React.int(rowIndex + 1)}
             </div>
 
