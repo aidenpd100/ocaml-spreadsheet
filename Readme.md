@@ -96,3 +96,21 @@
 **AI Usage:**
 - ChatGPT was used to support learning ReScript, help wit debugging, and generate test cases
 
+
+## Testing and Code Coverage
+
+The project currently has 99 passing tests across seven test suites.
+
+Code coverage was measured using `bisect_ppx_ng`.
+
+- Overall instrumented backend library coverage: 81.76%
+- Coordinate module: 94.12%
+- JSON module: 93.55%
+- Persistence module: 100%
+- Dependency graph module: 100%
+- Formula module: 100%
+
+The coverage report includes generated lexer and parser code.
+Frontend and server functionality are not yet included in the
+coverage report.
+

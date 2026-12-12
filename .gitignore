@@ -1,23 +1,18 @@
-<<<<<<< HEAD
-# OCaml / dune build output
-=======
->>>>>>> origin/main
+# OCaml / Dune build output
 _build/
 _opam/
-_coverage/
 *.install
-<<<<<<< HEAD
-bisect*.coverage
+
+# Test coverage
+_coverage/
+*.coverage
 
 # Frontend
 node_modules/
 dist/
+.rescript/
+*.res.js
+*.bs.js
 
 # macOS
 .DS_Store
-=======
-node_modules/
-frontend/dist/
-.DS_Store
-dist/
->>>>>>> origin/main

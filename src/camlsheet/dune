@@ -1,8 +1,10 @@
 (library
  (name camlsheet)
  (libraries core coord depgraph yojson)
- (preprocess (pps ppx_jane ppx_yojson_conv)))
- (ocamllex lexer)
+ (preprocess (pps ppx_jane ppx_yojson_conv))
+ (instrumentation (backend bisect_ppx_ng)))
+
+(ocamllex lexer)
 
 (menhir
  (modules parser))
