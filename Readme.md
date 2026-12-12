@@ -64,27 +64,43 @@
 - Frontend initialized using ReScript, React, and Vite
 - Modular component architecture
 - Header with Save and Load buttons
-- Toolbar with Undo and Redo buttons and a sheet dimensions control
-- Formula bar with a cell reference display and input field
+- Toolbar with Undo and Redo buttons and an interactive sheet dimensions control
+- Formula bar with a dynamic cell reference display and input field
 - Reusable spreadsheet cell component
-- Row and column headers
+- Interactive cell selection and highlighting
+- Dynamic highlighting of selected row and column headers
+- Multi-letter column labels (AA, AB, AC, etc.)
 - Independent horizontal and vertical grid scrolling
+- Sticky row and column headers
+- Adjustable spreadsheet dimensions through a popover with Apply and Cancel controls
+- Validation of positive integer spreadsheet dimensions
+- Automatic adjustment of the selected cell when resizing the spreadsheet
+- Keyboard navigation using arrow keys, Enter, and Tab
+- Boundary handling to prevent keyboard navigation outside the spreadsheet
+- Reusable coordinate utility functions
 - Reusable icon bindings through Lucide React
 
 **Design choices**
 - The interface is divided into reusable components with distinct responsibilities.
 - Spreadsheet rows and cells are generated programmatically rather than hardcoded.
 - Array transformations are used to generate React elements.
+- Shared React state is maintained in the parent spreadsheet component to synchronize cell selection, sheet dimensions, and child components.
+- Pure coordinate utility functions are used for generating column labels, converting coordinates to A1-style references, and handling cell navigation.
+- Recursion is used to generate multi-letter column labels.
+- Temporary state is used in the dimensions popover so that changes are only applied when the user clicks Apply.
+- Pattern matching and option types are used to handle keyboard events and dimension validation.
 - The frontend is responsible for user interaction and rendering, while the OCaml backend is responsible for formula evaluation, dependency management, spreadsheet state, and persistence.
 
 **Not done yet**
-- Cell selection and highlighting
-- Cell editing and keyboard navigation
-- Dynamic formula bar updates
-- Adjustable spreadsheet dimensions
+- Automatic scrolling to the selected cell during keyboard navigation
+- Multi-cell selection
+- Direct cell editing
+- Formula bar editing and value synchronization
+- Maximum spreadsheet dimension limits
 - Backend API integration
+- Displaying evaluated cell values and updating dependent cells
 - Functional Undo, Redo, Save, and Load buttons
-- Frontend testing
+- Automated frontend testing
 
 **If you wanna test it**
 
