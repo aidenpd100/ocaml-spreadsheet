@@ -3,9 +3,8 @@ let make = (~selectedCell: Coord.t, ~onSelectCell: Coord.t => unit,) => {
     let numRows = 26
     let numCols = 26
 
-    let columnLabels = Array.fromInitializer(
-        ~length=numCols,
-        index => String.fromCharCode(65 + index)
+    let columnLabels = Array.fromInitializer(~length=numCols,
+        index => Coord.columnToLabel(index)
     )
 
     let columnHeaders = Array.mapWithIndex(columnLabels, (label, colIndex) => {
