@@ -1,7 +1,11 @@
 @react.component
-let make = (~selectedCell: Coord.t, ~onSelectCell: Coord.t => unit,) => {
-    let numRows = 26
-    let numCols = 26
+@react.component
+let make = (
+    ~selectedCell: Coord.t,
+    ~onSelectCell: Coord.t => unit,
+    ~numRows: int,
+    ~numCols: int,
+) => {
 
     let columnLabels = Array.fromInitializer(~length=numCols,
         index => Coord.columnToLabel(index)

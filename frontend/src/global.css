@@ -237,3 +237,70 @@ input {
     color: #171717;
     font-weight: 600;
 }
+
+.sheet-dimensions {
+    position: relative;
+}
+
+.dimensions-popover {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 240px;
+    padding: 16px;
+    background-color: #ffffff;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    z-index: 100;
+}
+
+.dimensions-popover h3 {
+    margin: 0 0 16px;
+    font-size: 16px;
+}
+
+.dimension-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.dimension-field label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.dimension-field input {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+}
+
+.dimensions-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.dimensions-actions button {
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.cancel-button {
+    background-color: #ffffff;
+    color: #171717;
+    border: 1px solid #d1d5db;
+}
+
+.apply-button {
+    background-color: #171717;
+    color: #ffffff;
+    border: 1px solid #171717;
+}
