@@ -29,3 +29,70 @@
 
 **AI Usage:**
 - My guy Claude has been the most helpful with giving skeletons of code to work with and providing test cases to close in on completing the coverage 
+
+
+## Coordinates, JSON, persistence, and server (Nikay)
+
+**Files:** `src/json.ml(i)`, `src/persistence.ml(i)`, `server/`
+
+**Working**
+- JSON serialization of spreadsheet cells, including their coordinates, raw input, evaluated values, and value types
+- JSON deserialization with input validation and error handling
+- Serialization of changed cells, including cells affected by dependency updates and cells that have been cleared
+- Spreadsheet persistence through JSON files
+- Saving and loading spreadsheet data with error handling
+- Initial Dream server structure
+
+**Design choices**
+- JSON serialization is separated from persistence to keep module responsibilities distinct.
+- Persistence stores raw cell inputs rather than evaluated values, allowing formulas and dependencies to be reconstructed when a spreadsheet is loaded.
+- Result types are used to communicate serialization, validation, and file operation errors.
+- The core spreadsheet logic is separated from the server and frontend, allowing it to be tested independently.
+
+**Not done yet**
+- Complete Dream API endpoints and server state management
+- Connect the backend to the frontend
+- Integrate spreadsheet editing, undo, redo, saving, and loading through the API
+
+**Tests:** `test/test_json.ml`, `test/test_persistence.ml`
+
+## Frontend (Nikay)
+
+**Files:** `frontend/src/App.res`, `frontend/src/components/`, `frontend/src/utils/`, `frontend/src/global.css`
+
+**Working**
+- Frontend initialized using ReScript, React, and Vite
+- Modular component architecture
+- Header with Save and Load buttons
+- Toolbar with Undo and Redo buttons and a sheet dimensions control
+- Formula bar with a cell reference display and input field
+- Reusable spreadsheet cell component
+- Row and column headers
+- Independent horizontal and vertical grid scrolling
+- Reusable icon bindings through Lucide React
+
+**Design choices**
+- The interface is divided into reusable components with distinct responsibilities.
+- Spreadsheet rows and cells are generated programmatically rather than hardcoded.
+- Array transformations are used to generate React elements.
+- The frontend is responsible for user interaction and rendering, while the OCaml backend is responsible for formula evaluation, dependency management, spreadsheet state, and persistence.
+
+**Not done yet**
+- Cell selection and highlighting
+- Cell editing and keyboard navigation
+- Dynamic formula bar updates
+- Adjustable spreadsheet dimensions
+- Backend API integration
+- Functional Undo, Redo, Save, and Load buttons
+- Frontend testing
+
+**If you wanna test it**
+
+    cd frontend
+    npm install
+    npx rescript build
+    npm run dev
+
+**AI Usage:**
+- ChatGPT was used to support learning ReScript, help wit debugging, and generate test cases
+
