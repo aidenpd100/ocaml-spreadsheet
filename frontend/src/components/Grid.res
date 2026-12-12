@@ -56,7 +56,36 @@ let make = (
         </div>
     })
 
-    <div className="spreadsheet-grid">
+    let handleKeyDown = event => {
+        let key = ReactEvent.Keyboard.key(event)
+
+        let offset = switch key {
+        | "ArrowUp" => Some((-1, 0))
+        | "ArrowDown" | "Enter" => Some((1, 0))
+        | "ArrowLeft" => Some((0, -1))
+        | "ArrowRight" | "Tab" => Some((0, 1))
+        | _ => None
+        }
+
+        switch offset {
+        | Some((rowOffset, colOffset)) =>
+            ReactEvent.Keyboard.preventDefault(event)
+
+            let newCoord = Coord.move(
+                selectedCell,
+                rowOffset,
+                colOffset,
+                numRows,
+                numCols
+            )
+
+            onSelectCell(newCoord)
+
+        | None => ()
+        }
+    }
+
+    <div className="spreadsheet-grid" tabIndex={0} onKeyDown={handleKeyDown}>
         <div className="column-headers">
             <div className="corner-header" />
             {React.array(columnHeaders)}

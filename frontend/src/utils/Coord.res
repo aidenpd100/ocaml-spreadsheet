@@ -24,3 +24,17 @@ let toA1 = (coord: t): string => {
     let row = Int.toString(coord.row + 1)
     column ++ row
 }
+
+// Moves a coordinate while keeping it within the grid boundaries
+let move = (
+    coord: t,
+    rowOffset: int,
+    colOffset: int,
+    numRows: int,
+    numCols: int,
+): t => {
+    let row = max(0, min(coord.row + rowOffset, numRows - 1))
+    let col = max(0, min(coord.col + colOffset, numCols - 1))
+
+    create(row, col)
+}
