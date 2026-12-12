@@ -1,6 +1,6 @@
 (test
- (name tests)
- (modules tests)
+ (name test_interpreter)
+ (modules test_interpreter)
  (libraries camlsheet coord ounit2 sexplib0))
 
 (test
@@ -17,3 +17,18 @@
  (name test_persistence)
  (modules test_persistence)
  (libraries camlsheet coord json persistence yojson ounit2))
+
+ (test
+ (name test_depgraph)
+ (modules test_depgraph)
+ (libraries depgraph camlsheet ounit2 qcheck-core qcheck-ounit))
+
+ (test
+ (name test_sheet)
+ (modules test_sheet)
+ (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit))
+
+ (test
+ (name test_history)
+ (modules test_history)
+ (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit))

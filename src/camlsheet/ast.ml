@@ -4,7 +4,7 @@ open Sexplib0.Sexp_conv        (* for [@@deriving sexp] *)
 (* basic math operators *)
 type binop = Add | Sub | Mul | Div
 [@@deriving equal, sexp]              (* getting an equal function for binop
-                                          the sexp is gonna make the AST easier to read during debugging *)
+                                         the sexp is gonna make the AST easier to read during debugging *)
 
 (* the cells get parsed into an [expr] which is its own AST *)
 type expr =
@@ -21,22 +21,25 @@ and arg =                             (* arguments for calls; ex: SUM(1, A1:A10,
 [@@deriving equal, sexp]              (* getting an equal function for [expr & arg]
                                           the sexp is gonna make the AST easier to read during debugging *)
 
+(* matching the expr and adding cell refs to the accumulator *)
 let rec refs_aux (e : expr) (acc : Coord.t list) : Coord.t list =
   match e with
-  | Num _ | Str _ -> acc
-  | Ref c -> c :: acc
-  | Neg ex -> refs_aux ex acc
+  | Num _ | Str _ -> acc          (* no cell refs to add *)
+  | Ref c -> c :: acc             (* add cell ref *)
+  | Neg ex -> refs_aux ex acc     (* add cell refs from inner expr *)
   (* add cell refs on left and then same on right *)
   | Binop (_, l, r) -> refs_aux l acc |> refs_aux r
-  (* iterating through args and adding their cell refs to the acc *)
+  (* iterating through args and adding their cell refs to the accumulator *)
   | Call (_, args) -> List.fold_left (fun acc arg -> refs_arg arg acc) acc args
 
 and refs_arg (a : arg) (acc : Coord.t list) : Coord.t list =
   match a with
-  | Expr ex -> refs_aux ex acc
-  (* range gives list of all coords in range (c1, c2) along both axes *)
-  | Range (c1, c2) -> Coord.range c1 c2 @ acc
+  | Expr ex -> refs_aux ex acc  (* add cell refs from inner expr *)
+  (* range gives list of all coords in range (c1, c2) along both axes
+     so just append that list to the accuulator *)
+  | Range (c1, c2) -> (Coord.range c1 c2) @ acc
 
+(* gets all the unique cell refs in an expression *)
 let refs (e : expr) : Coord.t list =
   (* de-duplicating & sorting coords found in e *)
   List.sort_uniq Coord.compare (refs_aux e [])

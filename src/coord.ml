@@ -1,5 +1,6 @@
 open Core
 
+(* made a module so we could make Coord a comparable *)
 module T = struct
   type t = { row : int; col : int } [@@deriving compare, sexp]
 end
@@ -50,8 +51,21 @@ let get_row (coord : t) : int =
 let get_col (coord : t) : int =
   coord.col
 
+(* converting coord to the string repr shown on the UI *)
 let to_a1 (c : t) : string =
   let rec col_letters n acc =
+    (* example of whats going on here w/ example
+      we have col : 56
+      56 % 26 = 4
+      4 up from 'A' is 'E'
+      now our acc is 'E'
+      and we shift down -> 56 (floor division) 26 = 2
+      b/c floor division is 1 indexed - we account for that by having col -> 2 - 1 = 1
+      1 % 26 = 1
+      1 up from 'A' is 'B'
+      now our acc is 'BE'
+      then n goes to -1 and we're done
+    *)
     if Int.(n < 0) then
       (* previous iteraion was the last letter *)
       acc

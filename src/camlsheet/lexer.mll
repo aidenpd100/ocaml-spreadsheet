@@ -29,7 +29,7 @@ rule token = parse
     { match Coord.of_a1 r with
       | Some c -> REF c
       | None ->
-        raise (Error (Printf.sprintf "At offset %d: invalid cell reference %s\n"
+        raise (Error (Printf.sprintf "At offset %d: invalid cell reference %s"
                         (Lexing.lexeme_start lexbuf) r)) }
 | letter+ as function_name
     (* only consecutive letter(s)
@@ -55,5 +55,5 @@ rule token = parse
     (* end of file is the normal way a formula ends *)
     { EOF }
 | _
-    { raise (Error (Printf.sprintf "At offset %d: unexpected character\n"
+    { raise (Error (Printf.sprintf "At offset %d: unexpected character"
                       (Lexing.lexeme_start lexbuf))) }
