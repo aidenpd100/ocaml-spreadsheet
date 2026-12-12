@@ -30,6 +30,35 @@
 **AI Usage:**
 - My guy Claude has been the most helpful with giving skeletons of code to work with and providing test cases to close in on completing the coverage 
 
+## Dependency graph, sheet, and undo/redo (Aiden)
+
+**Files:** `src/depgraph/depgraph.ml(i)`, `src/camlsheet/sheet.ml(i)`, `src/camlsheet/history.ml(i)`
+
+**Working**
+- `Depgraph.Make (Key)`: a general dependency-graph library (functor) with no spreadsheet knowledge; works with any key that has `compare` (`Int`, `String`, `Coord`)
+- `set_deps` / `remove` / `deps` / `dependents`, with forward and reverse maps kept in sync
+- `recalc_plan`: finds every cell affected by an edit (DFS over reverse edges), then orders them so each cell comes after its inputs (Kahn's algorithm); cells in a cycle, or downstream of one, are reported separately
+- `recalc_plan_many`: one plan for several changed cells at once (used for loading)
+- `Sheet.set`: parses the input, updates the graph, and recomputes only the affected cells, in order; returns the cells whose display changed
+- Clearing a cell removes it but keeps its graph edges, so cells that read it update to treat it as empty
+- Circular references show `#CYCLE!` and never loop; breaking the cycle restores the values
+- `Sheet.set_many`, `of_raw` / `to_raw` (rebuild a sheet from saved raw inputs), `in_range` (page load), `diff` (which cells differ between two sheets, for undo/redo responses)
+- `History`: generic undo/redo over any persistent value (current state plus past and future stacks, with a size limit)
+
+**Design choices**
+- Everything is persistent: `set` returns a new sheet and the old one is unchanged, so undo just keeps old `Sheet.t` values; unchanged cells are shared between versions
+- The graph stores both directions so "what depends on this cell" is a lookup, not a scan of the whole sheet
+- Recalculation only touches cells downstream of the edit, not the whole sheet
+- A cell that reads a `#CYCLE!` cell is also `#CYCLE!`, even when it is recomputed for some other reason, so results don't depend on the order edits were made
+- Standard library only (`Map.Make`, `Set.Make`); the DFS and Kahn's loop use explicit lists, so a 100,000-cell chain doesn't overflow the stack
+
+**Not done yet**
+- Hooking `Sheet` and `History` into the Dream server (`Sheet.t History.t` as the server state; undo/redo replies use `Sheet.diff`), together with Nikay
+
+**Tests:** `test/test_depgraph.ml`, `test/test_sheet.ml`, `test/test_history.ml`
+
+**AI Usage:**
+- Claude helped to strategize some design decisions and was particularly helpful for ensuring I could cover edge cases in the test files.
 
 ## Coordinates, JSON, persistence, and server (Nikay)
 
@@ -124,9 +153,10 @@ Code coverage was measured using `bisect_ppx_ng`.
 - JSON module: 93.55%
 - Persistence module: 100%
 - Dependency graph module: 100%
+- History module: 91.67%
+- Sheet module: 96.47%
 - Formula module: 100%
 
 The coverage report includes generated lexer and parser code.
 Frontend and server functionality are not yet included in the
 coverage report.
-
