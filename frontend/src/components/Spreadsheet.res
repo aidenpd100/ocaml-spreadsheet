@@ -30,6 +30,9 @@ let make = () => {
     // raw text of the selected cell ("" if it's empty)
     let selectedText =
         cells->Belt.Map.String.get(Coord.toA1(selectedCell))->Option.getOr("")
+    
+    // cells the selected formula reads, highlighted in green
+    let referenced = Refs.referencedCells(selectedText)
 
     // replace the selected cell's text
     let handleEdit = (text: string) => {
@@ -47,6 +50,7 @@ let make = () => {
         <Grid
             selectedCell={selectedCell}
             onSelectCell={handleSelectCell}
+            referenced={referenced}
             numRows={numRows}
             numCols={numCols}
             cellTexts={cells}

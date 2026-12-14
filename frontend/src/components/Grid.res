@@ -10,6 +10,7 @@ let make = (
     ~onStartEdit: unit => unit,
     ~onStopEdit: unit => unit,
     ~onEdit: string => unit,
+    ~referenced: array<string>,
 ) => {
 
     let columnLabels = Array.fromInitializer(~length=numCols,
@@ -47,6 +48,7 @@ let make = (
                 onStartEdit={onStartEdit}
                 onStopEdit={onStopEdit}
                 onEdit={onEdit}
+                isReferenced={Array.includes(referenced, Coord.toA1(coord))}
             />
         })
 

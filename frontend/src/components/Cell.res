@@ -7,12 +7,12 @@ let make = (
     ~onStartEdit: unit => unit,
     ~onStopEdit: unit => unit,
     ~onEdit: string => unit,
+    ~isReferenced: bool,
 ) => {
-    let className = if isSelected {
-        "spreadsheet-cell selected"
-    } else {
-        "spreadsheet-cell"
-    }
+    let className =
+    "spreadsheet-cell" ++
+    (isSelected ? " selected" : "") ++
+    (isReferenced ? " referenced" : "")
 
     <div
         className={className}
