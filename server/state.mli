@@ -1,3 +1,5 @@
+open Camlsheet
+
 (** Manages the current spreadsheet and its history
     within the Dream server. *)
 
