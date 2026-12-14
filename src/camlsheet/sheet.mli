@@ -13,7 +13,7 @@ type cell = {
   parsed : (Ast.expr, string) Result.t; (** [raw], parsed; [Error] means the cell shows #PARSE *)
   value : Evaluator.value;              (** current computed value *)
 }
-[@@deriving equal, sexp]
+val equal_cell : cell -> cell -> bool
 
 (** The dependency graph used by sheets: [Depgraph] instantiated with
     coordinates as keys. *)

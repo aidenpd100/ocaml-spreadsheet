@@ -21,4 +21,4 @@
   (ounit2 :with-test)
   (qcheck-core :with-test)
   (qcheck-ounit :with-test)
-  (bisect_ppx :with-test)))
+  (bisect_ppx_ng :with-test)))

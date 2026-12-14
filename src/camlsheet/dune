@@ -2,10 +2,9 @@
  (name camlsheet)
  (libraries core coord depgraph yojson)
  (preprocess (pps ppx_jane ppx_yojson_conv))
- ; Design phase: interfaces only. Teammates add their modules here;
- ; remove each name once its .ml exists.
- (modules_without_implementation sheet))
- (ocamllex lexer)
+ (instrumentation (backend bisect_ppx_ng)))
+
+(ocamllex lexer)
 
 (menhir
  (modules parser))
