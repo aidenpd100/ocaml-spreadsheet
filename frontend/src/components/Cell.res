@@ -3,20 +3,25 @@ let make = (
     ~value: string,
     ~isSelected: bool,
     ~isEditing: bool,
-    ~onSelect: unit => unit,
     ~onStartEdit: unit => unit,
     ~onStopEdit: unit => unit,
     ~onEdit: string => unit,
+    ~onCancelEdit: unit => unit,
     ~isReferenced: bool,
+    ~isInRange: bool,
+    ~onMouseDown: ReactEvent.Mouse.t => unit,
+    ~onMouseEnter: unit => unit,
 ) => {
     let className =
     "spreadsheet-cell" ++
     (isSelected ? " selected" : "") ++
+    (isInRange ? " in-range" : "") ++
     (isReferenced ? " referenced" : "")
 
     <div
         className={className}
-        onClick={_ => onSelect()}
+        onMouseDown={event => if !isEditing { onMouseDown(event) }}
+        onMouseEnter={_ => onMouseEnter()}
         onDoubleClick={_ => onStartEdit()}
     >
         {if isEditing {
@@ -28,7 +33,8 @@ let make = (
                 onBlur={_ => onStopEdit()}
                 onKeyDown={event =>
                     switch ReactEvent.Keyboard.key(event) {
-                    | "Enter" | "Escape" | "Tab" => onStopEdit()
+                    | "Enter" | "Tab" => onStopEdit()
+                    | "Escape" => onCancelEdit()
                     | _ => ReactEvent.Keyboard.stopPropagation(event)
                     }}
             />

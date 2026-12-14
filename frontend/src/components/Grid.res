@@ -11,14 +11,26 @@ let make = (
     ~onStopEdit: unit => unit,
     ~onEdit: string => unit,
     ~referenced: array<string>,
+    ~onCancelEdit: unit => unit,
+    ~selectionEnd: Coord.t,
+    ~onExtendSelection: Coord.t => unit,
 ) => {
+
+    // the selected rectangle, whichever way it was dragged
+    let minRow = min(selectedCell.row, selectionEnd.row)
+    let maxRow = max(selectedCell.row, selectionEnd.row)
+    let minCol = min(selectedCell.col, selectionEnd.col)
+    let maxCol = max(selectedCell.col, selectionEnd.col)
+
+    // true while the mouse button is held down after clicking a cell
+    let (isDragging, setIsDragging) = React.useState(() => false)
 
     let columnLabels = Array.fromInitializer(~length=numCols,
         index => Coord.columnToLabel(index)
     )
 
     let columnHeaders = Array.mapWithIndex(columnLabels, (label, colIndex) => {
-        let className = if colIndex == selectedCell.col {
+        let className = if colIndex >= minCol && colIndex <= maxCol {
             "column-header selected"
         } else {
             "column-header"
@@ -43,16 +55,28 @@ let make = (
                 key={Int.toString(colIndex)}
                 value={text}
                 isSelected={isSelected}
+                isInRange={rowIndex >= minRow && rowIndex <= maxRow && colIndex >= minCol && colIndex <= maxCol}
+                isReferenced={Array.includes(referenced, Coord.toA1(coord))}
                 isEditing={isSelected && isEditing}
-                onSelect={() => onSelectCell(coord)}
+                onMouseDown={event =>
+                    if ReactEvent.Mouse.shiftKey(event) {
+                        onExtendSelection(coord) // shift+click: stretch the range to here
+                    } else {
+                        onSelectCell(coord)
+                        setIsDragging(_ => true)
+                    }}
+                onMouseEnter={() =>
+                    if isDragging {
+                        onExtendSelection(coord) // dragging over a cell stretches the range
+                    }}
                 onStartEdit={onStartEdit}
                 onStopEdit={onStopEdit}
+                onCancelEdit={onCancelEdit}
                 onEdit={onEdit}
-                isReferenced={Array.includes(referenced, Coord.toA1(coord))}
             />
         })
 
-        let rowHeaderClass = if rowIndex == selectedCell.row {
+        let rowHeaderClass = if rowIndex >= minRow && rowIndex <= maxRow {
             "row-header selected"
         } else {
             "row-header"
@@ -125,6 +149,8 @@ let make = (
         className="spreadsheet-grid"
         tabIndex={0}
         onKeyDown={handleKeyDown}
+        onMouseUp={_ => setIsDragging(_ => false)}
+        onMouseLeave={_ => setIsDragging(_ => false)}
         ref={ReactDOM.Ref.domRef(gridRef)}
     >
         <div className="column-headers">

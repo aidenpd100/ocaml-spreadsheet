@@ -153,6 +153,7 @@ input {
     min-height: 0;
     min-width: 0;
     overflow: auto;
+    user-select: none; /* no text highlighting while dragging across cells */
 }
 
 .spreadsheet-row {
@@ -172,6 +173,11 @@ input {
     align-items: center;
     padding: 0 8px;
     flex-shrink: 0;
+}
+
+/* light blue for every cell in a dragged range */
+.spreadsheet-cell.in-range {
+    background-color: #eff6ff;
 }
 
 .spreadsheet-cell.referenced {
@@ -319,4 +325,5 @@ input {
     background: transparent;
     font: inherit;
     padding: 0;
+    user-select: text;
 }

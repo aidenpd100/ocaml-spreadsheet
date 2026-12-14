@@ -7,10 +7,17 @@ let make = () => {
     let (numRows, setNumRows) = React.useState(() => 26)
     let (numCols, setNumCols) = React.useState(() => 26)
     let (isEditing, setIsEditing) = React.useState(() => false)
+    let (selectionEnd, setSelectionEnd) = React.useState(() => Coord.create(0, 0))
 
     let handleSelectCell = (coord: Coord.t) => {
         setSelectedCell(_ => coord)
+        setSelectionEnd(_ => coord)
         setIsEditing(_ => false)
+    }
+
+    // move only the far corner of the selection
+    let handleExtendSelection = (coord: Coord.t) => {
+        setSelectionEnd(_ => coord)
     }
 
     let handleResize = (rows: int, cols: int) => {
@@ -23,9 +30,18 @@ let make = () => {
                 min(previous.col, cols - 1)
             )
         )
+
+        setSelectionEnd(previous =>
+            Coord.create(
+                min(previous.row, rows - 1),
+                min(previous.col, cols - 1)
+            )
+        )
     }
 
     let (cells, setCells) = React.useState(() => Belt.Map.String.empty)
+
+    let (textBeforeEdit, setTextBeforeEdit) = React.useState(() => "")
 
     // raw text of the selected cell ("" if it's empty)
     let selectedText =
@@ -37,6 +53,18 @@ let make = () => {
     // replace the selected cell's text
     let handleEdit = (text: string) => {
         setCells(previous => previous->Belt.Map.String.set(Coord.toA1(selectedCell), text))
+    }
+
+    // remember the cell's text when an edit starts, so Escape can undo it
+    let startEdit = () => {
+        setTextBeforeEdit(_ => selectedText)
+        setIsEditing(_ => true)
+    }
+
+    // Escape: put the old text back and stop editing
+    let cancelEdit = () => {
+        handleEdit(textBeforeEdit)
+        setIsEditing(_ => false)
     }
 
     <div className="spreadsheet">
@@ -55,9 +83,12 @@ let make = () => {
             numCols={numCols}
             cellTexts={cells}
             isEditing={isEditing}
-            onStartEdit={() => setIsEditing(_ => true)}
+            onStartEdit={startEdit}
+            onCancelEdit={cancelEdit}
             onStopEdit={() => setIsEditing(_ => false)}
             onEdit={handleEdit}
+            selectionEnd={selectionEnd}
+            onExtendSelection={handleExtendSelection}
         />
     </div>
 }
