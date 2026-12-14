@@ -5,6 +5,7 @@ let make = (
     ~onSelectCell: Coord.t => unit,
     ~numRows: int,
     ~numCols: int,
+    ~cellTexts: Belt.Map.String.t<string>,
 ) => {
 
     let columnLabels = Array.fromInitializer(~length=numCols,
@@ -28,14 +29,14 @@ let make = (
     })
 
     let rows = Array.mapWithIndex(values, (row, rowIndex) => {
-        let cells = Array.mapWithIndex(row, (value, colIndex) => {
+        let cells = Array.mapWithIndex(row, (_value, colIndex) => {
             let coord = Coord.create(rowIndex, colIndex)
-
             let isSelected = coord == selectedCell
+            let text = cellTexts->Belt.Map.String.get(Coord.toA1(coord))->Option.getOr("")
 
             <Cell
                 key={Int.toString(colIndex)}
-                value={value}
+                value={text}
                 isSelected={isSelected}
                 onSelect={() => onSelectCell(coord)}
             />

@@ -23,6 +23,17 @@ let make = () => {
         )
     }
 
+    let (cells, setCells) = React.useState(() => Belt.Map.String.empty)
+
+    // raw text of the selected cell ("" if it's empty)
+    let selectedText =
+        cells->Belt.Map.String.get(Coord.toA1(selectedCell))->Option.getOr("")
+
+    // replace the selected cell's text
+    let handleEdit = (text: string) => {
+        setCells(previous => previous->Belt.Map.String.set(Coord.toA1(selectedCell), text))
+    }
+
     <div className="spreadsheet">
         <Header />
         <ToolBar
@@ -30,12 +41,14 @@ let make = () => {
             numCols={numCols}
             onResize={handleResize}
         />
-        <FormulaBar selectedCell={selectedCell} />
+        <FormulaBar selectedCell={selectedCell} value={selectedText} onEdit={handleEdit} />
         <Grid
             selectedCell={selectedCell}
             onSelectCell={handleSelectCell}
             numRows={numRows}
             numCols={numCols}
+            cellTexts={cells}
         />
     </div>
 }
+
