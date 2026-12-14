@@ -1,4 +1,4 @@
-## Parsing and evaluation (Max)
+## Progress
 
 **Files:** `src/camlsheet/lexer.mll`, `parser.mly`, `ast.ml(i)`, `formula.ml(i)`, `evaluator.ml(i)`, `src/coord.ml(i)`
 
@@ -25,7 +25,10 @@
     dune utop src
     Camlsheet.Formula.parse_cell "=SUM(A1:A3, 5)";;
 
-**Tests:** `test/test_interpreter.ml` (Formula, Evaluator); Coord is tested in `test/test_coord.ml`
+**Tests:** `test/test_interpreter.ml` (Formula & Evaluator)
 
 **AI Usage:**
-- My guy Claude has been the most helpful with giving skeletons of code to work with and providing test cases to close in on completing the coverage 
+- My guy Claude has been the most helpful with
+    - giving skeletons of code to work with
+    - catching my errors after I'm done writing stuff
+    - providing test cases to close in on completing the coverage 
