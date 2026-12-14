@@ -6,9 +6,11 @@ let make = () => {
 
     let (numRows, setNumRows) = React.useState(() => 26)
     let (numCols, setNumCols) = React.useState(() => 26)
+    let (isEditing, setIsEditing) = React.useState(() => false)
 
     let handleSelectCell = (coord: Coord.t) => {
         setSelectedCell(_ => coord)
+        setIsEditing(_ => false)
     }
 
     let handleResize = (rows: int, cols: int) => {
@@ -48,6 +50,10 @@ let make = () => {
             numRows={numRows}
             numCols={numCols}
             cellTexts={cells}
+            isEditing={isEditing}
+            onStartEdit={() => setIsEditing(_ => true)}
+            onStopEdit={() => setIsEditing(_ => false)}
+            onEdit={handleEdit}
         />
     </div>
 }

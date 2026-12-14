@@ -1,4 +1,4 @@
-@react.component
+@send external focus: Dom.element => unit = "focus"
 @react.component
 let make = (
     ~selectedCell: Coord.t,
@@ -6,6 +6,10 @@ let make = (
     ~numRows: int,
     ~numCols: int,
     ~cellTexts: Belt.Map.String.t<string>,
+    ~isEditing: bool,
+    ~onStartEdit: unit => unit,
+    ~onStopEdit: unit => unit,
+    ~onEdit: string => unit,
 ) => {
 
     let columnLabels = Array.fromInitializer(~length=numCols,
@@ -38,7 +42,11 @@ let make = (
                 key={Int.toString(colIndex)}
                 value={text}
                 isSelected={isSelected}
+                isEditing={isSelected && isEditing}
                 onSelect={() => onSelectCell(coord)}
+                onStartEdit={onStartEdit}
+                onStopEdit={onStopEdit}
+                onEdit={onEdit}
             />
         })
 
@@ -57,7 +65,20 @@ let make = (
         </div>
     })
 
-    let handleKeyDown = event => {
+    let gridRef = React.useRef(Nullable.null)
+
+    // whenever editing stops (and on first load), focus the grid so arrow keys and typing work
+    React.useEffect1(() => {
+        if !isEditing {
+            switch gridRef.current->Nullable.toOption {
+            | Some(element) => element->focus
+            | None => ()
+            }
+        }
+        None
+    }, [isEditing])
+
+        let handleKeyDown = event => {
         let key = ReactEvent.Keyboard.key(event)
 
         let offset = switch key {
@@ -82,11 +103,28 @@ let make = (
 
             onSelectCell(newCoord)
 
-        | None => ()
+        | None =>
+            let isPrintable =
+                String.length(key) == 1 &&
+                !ReactEvent.Keyboard.metaKey(event) &&
+                !ReactEvent.Keyboard.ctrlKey(event)
+
+            if isPrintable {
+                ReactEvent.Keyboard.preventDefault(event)
+                onEdit(key)       // typing replaces the old contents, like Excel
+                onStartEdit()
+            } else if key == "Backspace" || key == "Delete" {
+                onEdit("")
+            }
         }
     }
 
-    <div className="spreadsheet-grid" tabIndex={0} onKeyDown={handleKeyDown}>
+    <div
+        className="spreadsheet-grid"
+        tabIndex={0}
+        onKeyDown={handleKeyDown}
+        ref={ReactDOM.Ref.domRef(gridRef)}
+    >
         <div className="column-headers">
             <div className="corner-header" />
             {React.array(columnHeaders)}
