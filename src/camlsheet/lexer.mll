@@ -10,7 +10,8 @@ let letter = ['A'-'Z' 'a'-'z'] (* upper and lowercase chars *)
 acceptable number formats
 1        1.        1.1      .1
 *)
-let number = digit+ ('.' digit*)? | '.' digit+
+let exponent = ['e' 'E'] ['+' '-']? digit+
+let number = (digit+ ('.' digit*)? | '.' digit+) exponent?
 
 (* This rule turns a formula (without its leading '=') into a stream
    of tokens. *)

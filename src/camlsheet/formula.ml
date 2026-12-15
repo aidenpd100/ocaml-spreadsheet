@@ -15,7 +15,7 @@ let parse (formula : string) : (Ast.expr, string) result =
 
 (* each character must be a digit or '.', '+', '-' *)
 let looks_like_number (raw_cell_text : string) : bool =
-  String.for_all raw_cell_text ~f:(fun c -> Char.is_digit c || String.mem ".+-" c)
+  String.for_all raw_cell_text ~f:(fun c -> Char.is_digit c || String.mem ".+-eE" c)
 
 let parse_cell raw_cell_text : (Ast.expr, string) result =
   (* stripping whitespace *)
