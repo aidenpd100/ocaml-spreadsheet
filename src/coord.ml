@@ -35,6 +35,7 @@ let of_a1 (cell_ref_str : string) : t option =
     when Int.(row > 0)
          && (not (String.is_empty letters))             (* calling from lexer guarantees this is true *)
          && String.for_all digits ~f:Char.is_digit ->   (* calling from lexer guarantees this is true *)
+         && not (String.is_prefix digits ~prefix:"0")   (* no leading zeros: A01 is not A1 *)
     Some { row = row - 1; col = col - 1 }
   | _ -> None (* will only return None on invalid row numbers
                  when calling from lexer *)

@@ -57,6 +57,7 @@ let test_of_a1_invalid _ =
     "A";
     "1";
     "A0";
+    "A01";
     "A-1";
     "1A";
     "A1B";
