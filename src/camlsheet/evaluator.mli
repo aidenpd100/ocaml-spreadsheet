@@ -2,7 +2,7 @@
 type error =
   | Div_zero  (** ["#DIV/0!"]: 0 in the denominator *)
   | Parse     (** ["#PARSE!"]: cell text can't be parsed *)
-  | Name      (** ["#NAME!"]: unknown function name *)
+  | Name      (** ["#NAME?"]: unknown function name *)
   | Value     (** ["#VALUE!"]: like doing a math operation with a reference to a text cell *)
   | Cycle     (** ["#CYCLE!"]: cells that depend on each other in a loop *)
 [@@deriving equal, sexp]
