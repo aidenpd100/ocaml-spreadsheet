@@ -58,21 +58,53 @@ let update_cell request =
            error_response `Bad_Request "Invalid JSON")
   | None -> error_response `Bad_Request "Invalid Coordinate"
 
+let save_sheet _request = 
+  let sheet = State.get_sheet () in 
+  json_response (Persistence.sheet_to_json sheet)
 
-(* TODO *)
-let save_sheet = not_implemented
+let load_sheet request =
+  let%lwt body = Dream.body request in
+  try
+    let json = Yojson.Safe.from_string body in
+    match Persistence.json_to_sheet json with
+    | Ok new_sheet ->
+        let old_sheet = State.get_sheet () in
+        State.replace_sheet new_sheet;
+        let affected_list = Sheet.diff old_sheet new_sheet in
+        let affected_json = Json.changed_to_json new_sheet affected_list in
+        json_response (`Assoc [("changed", affected_json)])
+    | Error message ->
+        error_response `Bad_Request message
+  with
+  | Yojson.Json_error _ ->
+      error_response `Bad_Request "Invalid JSON"
 
-(* TODO *)
-let load_sheet = not_implemented
+let undo _request = 
+  let old_sheet = State.get_sheet () in
+  match State.undo () with
+  | Ok () ->
+    let new_sheet = State.get_sheet () in
+    let affected_cells = Sheet.diff old_sheet new_sheet in
+    let updated_json = Json.changed_to_json new_sheet affected_cells in
+    json_response (`Assoc [("changed", updated_json)])
+  | Error message -> error_response `Bad_Request message
 
-(* TODO *)
-let undo = not_implemented
+let redo _request = 
+  let old_sheet = State.get_sheet () in
+  match State.redo () with
+  | Ok () ->
+    let new_sheet = State.get_sheet () in
+    let affected_cells = Sheet.diff old_sheet new_sheet in
+    let updated_json = Json.changed_to_json new_sheet affected_cells in
+    json_response (`Assoc [("changed", updated_json)])
+  | Error message -> error_response `Bad_Request message
 
-(* TODO *)
-let redo = not_implemented
-
-(* TODO *)
-let get_history = not_implemented
+let get_history _request = 
+  let json = `Assoc [
+    ("can_undo", `Bool (State.can_undo ()));
+    ("can_redo", `Bool (State.can_redo ()))
+  ] in
+  json_response json
 
 let health_check _request = 
   let data = 
