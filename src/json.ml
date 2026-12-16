@@ -2,6 +2,15 @@
     Converts spreadsheet cells into JSON and extracts user input
     from incoming JSON requests. *)
 
+let empty_cell_to_json (coord : Coord.t) : Yojson.Safe.t =
+  let open Yojson.Safe in
+    `Assoc [
+          ("coord", `String (Coord.to_a1 coord));
+          ("raw", `String "");
+          ("value", `String "");
+          ("type", `String "empty");
+        ]
+
 (** Converts a single cell into JSON containing its coordinate,
     raw input, displayed value, and value type. *)
 let cell_to_json (coord : Coord.t) (cell : Camlsheet.Sheet.cell) : Yojson.Safe.t =
@@ -42,12 +51,8 @@ let changed_to_json (affected_sheet : Camlsheet.Sheet.t) (affected_coords : Coor
   `List (List.map (fun coord ->
     match Camlsheet.Sheet.get affected_sheet coord with
     | Some cell -> cell_to_json coord cell
-    | None -> `Assoc [
-        ("coord", `String (Coord.to_a1 coord));
-        ("raw", `String "");
-        ("value", `String "");
-        ("type", `String "empty")]
-) affected_coords)
+    | None -> empty_cell_to_json coord) 
+    affected_coords)
 
 (** Extracts the raw input from a JSON object.
     Returns [Ok raw] if the input is valid, or [Error message]
