@@ -4,23 +4,265 @@ let make = () => {
         () => Coord.create(0, 0)
     )
 
+    let (canUndo, setCanUndo) = React.useState(() => false)
+    let (canRedo, setCanRedo) = React.useState(() => false)
     let (numRows, setNumRows) = React.useState(() => 26)
     let (numCols, setNumCols) = React.useState(() => 26)
     let (isEditing, setIsEditing) = React.useState(() => false)
-    let (selectionEnd, setSelectionEnd) = React.useState(() => Coord.create(0, 0))
+    let (hasDraft, setHasDraft) = React.useState(() => false)
 
-    let handleSelectCell = (coord: Coord.t) => {
-        setSelectedCell(_ => coord)
-        setSelectionEnd(_ => coord)
+    let (selectionEnd, setSelectionEnd) = React.useState(
+        () => Coord.create(0, 0)
+    )
+
+    let (cells, setCells) = React.useState(
+        () => Belt.Map.String.empty
+    )
+
+    let (cellValues, setCellValues) = React.useState(
+        () => Belt.Map.String.empty
+    )
+
+    let (draftText, setDraftText) = React.useState(() => "")
+    let editingRef = React.useRef(None)
+    let draftRef = React.useRef("")
+
+    // Apply raw and evaluated cell data returned by the backend
+    let applyCells = (updatedCells: array<CellData.t>) => {
+        setCells(previous =>
+            Array.reduce(updatedCells, previous, (acc, cell) =>
+                acc->Belt.Map.String.set(cell.coord, cell.raw)
+            )
+        )
+
+        setCellValues(previous =>
+            Array.reduce(updatedCells, previous, (acc, cell) =>
+                acc->Belt.Map.String.set(cell.coord, cell.value)
+            )
+        )
+    }
+
+    // Retrieve undo and redo availability
+    let refreshHistory = async () => {
+        let result = await Api.getHistory()
+
+        switch result {
+        | Ok(data) =>
+            switch JSON.Decode.object(data) {
+            | Some(obj) =>
+                let undo = Dict.get(obj, "can_undo")
+                    ->Option.flatMap(JSON.Decode.bool)
+                    ->Option.getOr(false)
+
+                let redo = Dict.get(obj, "can_redo")
+                    ->Option.flatMap(JSON.Decode.bool)
+                    ->Option.getOr(false)
+
+                setCanUndo(_ => undo)
+                setCanRedo(_ => redo)
+
+            | None => ()
+            }
+
+        | Error(error) => Console.log(error)
+        }
+    }
+
+    // Update a cell and all affected cells
+    let updateCell = async (coord: Coord.t, raw: string) => {
+        let result = await Api.updateCell(Coord.toA1(coord), raw)
+
+        switch result {
+        | Ok(updatedCells) =>
+            applyCells(updatedCells)
+            await refreshHistory()
+
+        | Error(error) => Console.log(error)
+        }
+    }
+
+    // Retrieve cells within the current spreadsheet dimensions
+    let fetchCells = async () => {
+        let lastCoord = Coord.create(numRows - 1, numCols - 1)
+
+        let result = await Api.getCells(
+            ~from="A1",
+            ~to_=Coord.toA1(lastCoord),
+        )
+
+        switch result {
+        | Ok(data) => applyCells(data)
+        | Error(error) => Console.log(error)
+        }
+    }
+
+    React.useEffect2(() => {
+        let _ = fetchCells()
+        None
+    }, (numRows, numCols))
+
+    React.useEffect0(() => {
+        let _ = refreshHistory()
+        None
+    })
+
+    // Raw text currently stored in the selected cell
+    let committedText = cells
+        ->Belt.Map.String.get(Coord.toA1(selectedCell))
+        ->Option.getOr("")
+
+    // Display the draft while editing
+    let selectedText = hasDraft ? draftText : committedText
+
+    // Highlight cells referenced by the selected formula
+    let referenced = Refs.referencedCells(selectedText)
+
+    // Start editing without modifying committed cell data
+    let startEdit = (text: string) => {
+        editingRef.current = Some(selectedCell)
+        draftRef.current = text
+        setDraftText(_ => text)
+        setHasDraft(_ => true)
+        setIsEditing(_ => true)
+    }
+
+    // Update temporary text while typing
+    let handleEdit = (text: string) => {
+        draftRef.current = text
+        setDraftText(_ => text)
+    }
+
+    // Commit the completed edit to the backend
+    let commitEdit = () => {
+        switch editingRef.current {
+        | Some(coord) =>
+            let raw = draftRef.current
+            editingRef.current = None
+
+            let previous = cells
+                ->Belt.Map.String.get(Coord.toA1(coord))
+                ->Option.getOr("")
+
+            if raw != previous {
+                let _ = updateCell(coord, raw)
+            }
+
+        | None => ()
+        }
+
+        setHasDraft(_ => false)
         setIsEditing(_ => false)
     }
 
-    // move only the far corner of the selection
+    // Discard the draft without updating the backend
+    let cancelEdit = () => {
+        editingRef.current = None
+        setHasDraft(_ => false)
+        setIsEditing(_ => false)
+    }
+
+    // Undo the most recent spreadsheet change
+    let handleUndo = async () => {
+        cancelEdit()
+
+        let result = await Api.undo()
+
+        switch result {
+        | Ok(updatedCells) =>
+            applyCells(updatedCells)
+            await refreshHistory()
+
+        | Error(error) => Console.log(error)
+        }
+    }
+
+    // Redo the most recently undone change
+    let handleRedo = async () => {
+        cancelEdit()
+
+        let result = await Api.redo()
+
+        switch result {
+        | Ok(updatedCells) =>
+            applyCells(updatedCells)
+            await refreshHistory()
+
+        | Error(error) => Console.log(error)
+        }
+    }
+
+    // Download the current spreadsheet as a JSON file
+    let handleSave = async () => {
+        let result = await Api.saveSheet()
+
+        switch result {
+        | Ok(data) =>
+            FileUtils.downloadJson("camlsheet.json", data)
+
+        | Error(error) => Console.log(error)
+        }
+    }
+
+    // Load spreadsheet data from a selected JSON file
+    let handleLoad = () => {
+        FileUtils.openJsonFile(result => {
+            switch result {
+            | Ok(data) =>
+                let loadSpreadsheet = async () => {
+                    let response = await Api.loadSheet(data)
+
+                    switch response {
+                    | Ok(updatedCells) =>
+                        cancelEdit()
+                        applyCells(updatedCells)
+                        await refreshHistory()
+
+                    | Error(error) => Console.log(error)
+                    }
+                }
+
+                let _ = loadSpreadsheet()
+
+            | Error(error) => Console.log(error)
+            }
+        })
+    }
+
+    // Clear the selected cell
+    let clearCell = () => {
+        let _ = updateCell(selectedCell, "")
+    }
+
+    // Update the formula bar without opening the grid input
+    let handleFormulaEdit = (text: string) => {
+        switch editingRef.current {
+        | None =>
+            editingRef.current = Some(selectedCell)
+            draftRef.current = text
+            setDraftText(_ => text)
+            setHasDraft(_ => true)
+
+        | Some(_) =>
+            handleEdit(text)
+        }
+    }
+
+    // Commit any pending edit before changing selection
+    let handleSelectCell = (coord: Coord.t) => {
+        commitEdit()
+        setSelectedCell(_ => coord)
+        setSelectionEnd(_ => coord)
+    }
+
+    // Move only the far corner of the selection
     let handleExtendSelection = (coord: Coord.t) => {
         setSelectionEnd(_ => coord)
     }
 
+    // Resize the spreadsheet and keep selection within bounds
     let handleResize = (rows: int, cols: int) => {
+        commitEdit()
+
         setNumRows(_ => rows)
         setNumCols(_ => cols)
 
@@ -39,42 +281,36 @@ let make = () => {
         )
     }
 
-    let (cells, setCells) = React.useState(() => Belt.Map.String.empty)
-
-    let (textBeforeEdit, setTextBeforeEdit) = React.useState(() => "")
-
-    // raw text of the selected cell ("" if it's empty)
-    let selectedText =
-        cells->Belt.Map.String.get(Coord.toA1(selectedCell))->Option.getOr("")
-    
-    // cells the selected formula reads, highlighted in green
-    let referenced = Refs.referencedCells(selectedText)
-
-    // replace the selected cell's text
-    let handleEdit = (text: string) => {
-        setCells(previous => previous->Belt.Map.String.set(Coord.toA1(selectedCell), text))
-    }
-
-    // remember the cell's text when an edit starts, so Escape can undo it
-    let startEdit = () => {
-        setTextBeforeEdit(_ => selectedText)
-        setIsEditing(_ => true)
-    }
-
-    // Escape: put the old text back and stop editing
-    let cancelEdit = () => {
-        handleEdit(textBeforeEdit)
-        setIsEditing(_ => false)
-    }
-
     <div className="spreadsheet">
-        <Header />
+        <Header
+            onSave={() => {
+                let _ = handleSave()
+            }}
+            onLoad={handleLoad}
+        />
+
         <ToolBar
             numRows={numRows}
             numCols={numCols}
             onResize={handleResize}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            onUndo={() => {
+                let _ = handleUndo()
+            }}
+            onRedo={() => {
+                let _ = handleRedo()
+            }}
         />
-        <FormulaBar selectedCell={selectedCell} value={selectedText} onEdit={handleEdit} />
+
+        <FormulaBar
+            selectedCell={selectedCell}
+            value={selectedText}
+            onEdit={handleFormulaEdit}
+            onCommit={commitEdit}
+            onCancel={cancelEdit}
+        />
+
         <Grid
             selectedCell={selectedCell}
             onSelectCell={handleSelectCell}
@@ -82,14 +318,16 @@ let make = () => {
             numRows={numRows}
             numCols={numCols}
             cellTexts={cells}
+            cellValues={cellValues}
+            draftText={draftText}
             isEditing={isEditing}
             onStartEdit={startEdit}
             onCancelEdit={cancelEdit}
-            onStopEdit={() => setIsEditing(_ => false)}
+            onStopEdit={commitEdit}
             onEdit={handleEdit}
+            onClearCell={clearCell}
             selectionEnd={selectionEnd}
             onExtendSelection={handleExtendSelection}
         />
     </div>
 }
-

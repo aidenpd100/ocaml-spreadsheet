@@ -11,7 +11,7 @@ let fromA1 = (ref: string): option<Coord.t> => {
         None // -1 means no digits, 0 means no letters
     } else {
         let letters = String.slice(upper, ~start=0, ~end=firstDigit)
-        let digits = String.sliceToEnd(upper, ~start=firstDigit)
+        let digits = String.slice(upper, ~start=firstDigit)
 
         // same math as letters_to_col_num in coord.ml: A = 1 ... Z = 26
         let col = letters->String.split("")->Array.reduce(0, (acc, letter) =>
