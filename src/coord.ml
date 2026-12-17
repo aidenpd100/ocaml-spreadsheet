@@ -12,6 +12,8 @@ let letters_to_col_num (letters : string) : int =
   (* function that adds the letter value to the running column total*)
   let fold_fun (acc : int * int) (letter : char) : int * int =
     let running_col_num, index = acc in
+    (* make it 1 based for the shifting logic to work out 
+       ex if we did 0 base: (A: 0 * 26^whatever gives 0 so that doesn't help) *)
     let letter_value = Char.to_int (Char.uppercase letter) - Char.to_int 'A' + 1 in
     (running_col_num + (letter_value * (Int.pow 26 index)), index + 1)
   in
@@ -26,7 +28,8 @@ let of_a1 (cell_ref_str : string) : t option =
   let digits = String.drop_prefix cell_ref_str (String.length letters) in
   (* converting column label to 1 based column index *)
   let col = letters_to_col_num letters in
-  (* convert (digits, col) -> (row, col) 0 based *)
+
+  (* this converts (digits, col) -> (row, col) 0 based *)
   (* we use opt version here in case someone calls this from not inside the lexer *)
   match Int.of_string_opt digits with
   | Some row

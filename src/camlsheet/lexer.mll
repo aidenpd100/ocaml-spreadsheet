@@ -1,3 +1,6 @@
+(* ocaml code up here
+   getting the token types set in the parser 
+   declaring a new exception called Error that carries a string message *)
 {
   open Parser
 
@@ -14,11 +17,16 @@ let exponent = ['e' 'E'] ['+' '-']? digit+
 let number = (digit+ ('.' digit*)? | '.' digit+) exponent?
 
 (* This rule turns a formula (without its leading '=') into a stream
-   of tokens. *)
+   of tokens
+   rule is keyword for letting it know the lexer function is coming
+   function name is Lexer.token & it takes in a lexbuf
+   parse starts the list of cases like match *)
 
 rule token = parse
 | [' ' '\t']
-    (* valid whitespace: space & tab *)
+    (* valid whitespace: space & tab
+       recursive call w/ the cursor moved past the whitespace char 
+       b/c we dont have a whitespace token to consume this *)
     { token lexbuf }
 
 | number as n
@@ -30,11 +38,17 @@ rule token = parse
     { match Coord.of_a1 r with
       | Some c -> REF c
       | None ->
+        (* building string w/ where the current ref match began and the whole ref it tried to match w/ *)
         raise (Error (Printf.sprintf "At offset %d: invalid cell reference %s"
                         (Lexing.lexeme_start lexbuf) r)) }
 | letter+ as function_name
     (* only consecutive letter(s)
-       will be tested for being function names *)
+       will be tested for being function names
+       after we determined its not part of a cell ref 
+       
+       decided not to test for function name validity here b/c
+       in the evaluator we can give #NAME? error
+       which is more helpful than #PARSE!*)
     { FUNCTION_NAME function_name }
 | '+'
     { PLUS }

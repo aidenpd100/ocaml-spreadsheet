@@ -39,7 +39,7 @@ let apply_function (name : string) (values : value list) : value =
   | Some err -> err
   | None ->
     (* next - although text from a range got skipped,
-       if an expr arg evaluates to a text value, that's a value error b/c
+       if an cell ref stand-alone arg evaluates to a text value, that's a value error b/c
        we decided we want our functions to work only on numbers 
        so check if there's any text left *)
     if List.exists (fun v -> match v with VText _ -> true | _ -> false) values then
@@ -109,7 +109,7 @@ let rec eval (lookup : Coord.t -> value) (e : Ast.expr) : value =
         | Add -> VNum (lv +. rv)
         | Sub -> VNum (lv -. rv)
         | Mul -> VNum (lv *. rv)
-        (* check for divide by zero
+        (* check for divide by zero b/c float division by zero gives infinity
            then perform the division *)
         | Div -> if rv = 0. then VError Div_zero else VNum (lv /. rv)))
   (* this is a function call w/ a function name (not validated) and the arguments as a comma separated list *)
@@ -149,9 +149,10 @@ let error_to_string (e : error) : string =
 (* string reprs for each value for the UI *)
 let value_to_grid_display (v : value) : string =
   match v with
-  (* %.10g drops trailing "." so whole numbers are displayed like integers
+  (* %.10g 
+     drops trailing "." so whole numbers are displayed like integers
      decimals stay decimals
-     and it rounds float noise, so 0.1 +. 0.2 shows as "0.3". *)
+     and it rounds float noise so ex: 0.1 +. 0.2 shows as "0.3" not 0.300000000001. *)
   | VNum n -> Printf.sprintf "%.10g" n
   | VText s -> s  (* text -> the string it has *)
   | VEmpty -> ""  (* empty -> an empty string*)

@@ -1,3 +1,4 @@
+(* not used at the moment *)
 open Ppx_compare_lib.Builtin   (* for [@@deriving equal] *)
 open Sexplib0.Sexp_conv        (* for [@@deriving sexp] *)
 
@@ -39,7 +40,8 @@ and refs_arg (a : arg) (acc : Coord.t list) : Coord.t list =
      so just append that list to the accuulator *)
   | Range (c1, c2) -> (Coord.range c1 c2) @ acc
 
-(* gets all the unique cell refs in an expression *)
+(* gets all the unique cell refs in an expression
+   used for dependencies and cycle detection *)
 let refs (e : expr) : Coord.t list =
   (* de-duplicating & sorting coords found in e *)
   List.sort_uniq Coord.compare (refs_aux e [])
