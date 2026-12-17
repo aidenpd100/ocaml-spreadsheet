@@ -18,6 +18,8 @@ let make = (
     ~onCancelEdit: unit => unit,
     ~selectionEnd: Coord.t,
     ~onExtendSelection: Coord.t => unit,
+    ~isFormulaEditing: bool,
+    ~onInsertReference: Coord.t => unit,
 ) => {
 
     // Determine the boundaries of the selected rectangle
@@ -78,14 +80,18 @@ let make = (
                 isReferenced={Array.includes(referenced, Coord.toA1(coord))}
                 isEditing={isSelected && isEditing}
                 onMouseDown={event => {
-                    // Commit the current edit before changing selection
-                    onStopEdit()
-
-                    if ReactEvent.Mouse.shiftKey(event) {
-                        onExtendSelection(coord)
+                    if isFormulaEditing {
+                        ReactEvent.Mouse.preventDefault(event)
+                        onInsertReference(coord)
                     } else {
-                        onSelectCell(coord)
-                        setIsDragging(_ => true)
+                        onStopEdit()
+
+                        if ReactEvent.Mouse.shiftKey(event) {
+                            onExtendSelection(coord)
+                        } else {
+                            onSelectCell(coord)
+                            setIsDragging(_ => true)
+                        }
                     }
                 }}
                 onMouseEnter={() =>

@@ -113,6 +113,10 @@ let make = () => {
 
     // Display the draft while editing
     let selectedText = hasDraft ? draftText : committedText
+    
+    // Determine whether the user is actively editing a formula
+    let isFormulaEditing = hasDraft && String.startsWith(draftText, "=")
+    
 
     // Highlight cells referenced by the selected formula
     let referenced = Refs.referencedCells(selectedText)
@@ -130,6 +134,13 @@ let make = () => {
     let handleEdit = (text: string) => {
         draftRef.current = text
         setDraftText(_ => text)
+    }
+
+    // Insert a cell reference into the current formula draft
+    let insertCellReference = (coord: Coord.t) => {
+        let reference = Coord.toA1(coord)
+        let updatedFormula = draftRef.current ++ reference
+        handleEdit(updatedFormula)
     }
 
     // Commit the completed edit to the backend
@@ -328,6 +339,8 @@ let make = () => {
             onClearCell={clearCell}
             selectionEnd={selectionEnd}
             onExtendSelection={handleExtendSelection}
+            isFormulaEditing={isFormulaEditing}
+            onInsertReference={insertCellReference}
         />
     </div>
 }
