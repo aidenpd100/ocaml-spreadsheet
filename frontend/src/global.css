@@ -327,3 +327,14 @@ input {
     padding: 0;
     user-select: text;
 }
+
+.undo-button:disabled,
+.redo-button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.undo-button:disabled:hover,
+.redo-button:disabled:hover {
+    background-color: transparent;
+}

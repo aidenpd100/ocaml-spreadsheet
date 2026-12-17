@@ -1,31 +1,38 @@
 @send external focus: Dom.element => unit = "focus"
+
 @react.component
 let make = (
+    ~cellValues: Belt.Map.String.t<string>,
     ~selectedCell: Coord.t,
     ~onSelectCell: Coord.t => unit,
     ~numRows: int,
     ~numCols: int,
     ~cellTexts: Belt.Map.String.t<string>,
+    ~draftText: string,
     ~isEditing: bool,
-    ~onStartEdit: unit => unit,
+    ~onStartEdit: string => unit,
     ~onStopEdit: unit => unit,
     ~onEdit: string => unit,
+    ~onClearCell: unit => unit,
     ~referenced: array<string>,
     ~onCancelEdit: unit => unit,
     ~selectionEnd: Coord.t,
     ~onExtendSelection: Coord.t => unit,
+    ~isFormulaEditing: bool,
+    ~onInsertReference: Coord.t => unit,
 ) => {
 
-    // the selected rectangle, whichever way it was dragged
+    // Determine the boundaries of the selected rectangle
     let minRow = min(selectedCell.row, selectionEnd.row)
     let maxRow = max(selectedCell.row, selectionEnd.row)
     let minCol = min(selectedCell.col, selectionEnd.col)
     let maxCol = max(selectedCell.col, selectionEnd.col)
 
-    // true while the mouse button is held down after clicking a cell
+    // Track whether the user is dragging across cells
     let (isDragging, setIsDragging) = React.useState(() => false)
 
-    let columnLabels = Array.fromInitializer(~length=numCols,
+    let columnLabels = Array.fromInitializer(
+        ~length=numCols,
         index => Coord.columnToLabel(index)
     )
 
@@ -49,27 +56,50 @@ let make = (
         let cells = Array.mapWithIndex(row, (_value, colIndex) => {
             let coord = Coord.create(rowIndex, colIndex)
             let isSelected = coord == selectedCell
-            let text = cellTexts->Belt.Map.String.get(Coord.toA1(coord))->Option.getOr("")
+
+            // Original cell contents
+            let raw = cellTexts
+                ->Belt.Map.String.get(Coord.toA1(coord))
+                ->Option.getOr("")
+
+            // Evaluated value returned by the backend
+            let evaluated = cellValues
+                ->Belt.Map.String.get(Coord.toA1(coord))
+                ->Option.getOr(raw)
 
             <Cell
                 key={Int.toString(colIndex)}
-                value={text}
+                value={isSelected && isEditing ? draftText : evaluated}
                 isSelected={isSelected}
-                isInRange={rowIndex >= minRow && rowIndex <= maxRow && colIndex >= minCol && colIndex <= maxCol}
+                isInRange={
+                    rowIndex >= minRow &&
+                    rowIndex <= maxRow &&
+                    colIndex >= minCol &&
+                    colIndex <= maxCol
+                }
                 isReferenced={Array.includes(referenced, Coord.toA1(coord))}
                 isEditing={isSelected && isEditing}
-                onMouseDown={event =>
-                    if ReactEvent.Mouse.shiftKey(event) {
-                        onExtendSelection(coord) // shift+click: stretch the range to here
+                onMouseDown={event => {
+                    if isFormulaEditing {
+                        ReactEvent.Mouse.preventDefault(event)
+                        onInsertReference(coord)
                     } else {
-                        onSelectCell(coord)
-                        setIsDragging(_ => true)
-                    }}
+                        onStopEdit()
+
+                        if ReactEvent.Mouse.shiftKey(event) {
+                            onExtendSelection(coord)
+                        } else {
+                            onSelectCell(coord)
+                            setIsDragging(_ => true)
+                        }
+                    }
+                }}
                 onMouseEnter={() =>
                     if isDragging {
-                        onExtendSelection(coord) // dragging over a cell stretches the range
-                    }}
-                onStartEdit={onStartEdit}
+                        onExtendSelection(coord)
+                    }
+                }
+                onStartEdit={() => onStartEdit(raw)}
                 onStopEdit={onStopEdit}
                 onCancelEdit={onCancelEdit}
                 onEdit={onEdit}
@@ -93,7 +123,7 @@ let make = (
 
     let gridRef = React.useRef(Nullable.null)
 
-    // whenever editing stops (and on first load), focus the grid so arrow keys and typing work
+    // Return focus to the grid when editing stops
     React.useEffect1(() => {
         if !isEditing {
             switch gridRef.current->Nullable.toOption {
@@ -104,7 +134,8 @@ let make = (
         None
     }, [isEditing])
 
-        let handleKeyDown = event => {
+    // Handle keyboard navigation and cell editing
+    let handleKeyDown = event => {
         let key = ReactEvent.Keyboard.key(event)
 
         let offset = switch key {
@@ -137,10 +168,15 @@ let make = (
 
             if isPrintable {
                 ReactEvent.Keyboard.preventDefault(event)
-                onEdit(key)       // typing replaces the old contents, like Excel
-                onStartEdit()
+
+                // Typing starts a new draft and replaces the old contents
+                onStartEdit(key)
+
             } else if key == "Backspace" || key == "Delete" {
-                onEdit("")
+                ReactEvent.Keyboard.preventDefault(event)
+
+                // Clear the selected cell through the backend
+                onClearCell()
             }
         }
     }

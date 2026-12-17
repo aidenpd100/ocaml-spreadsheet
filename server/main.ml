@@ -1,7 +1,7 @@
 let () =
-  Dream.run
-  @@ Dream.logger
-  @@ Dream.router [
+  Dream.run (*Starts the dream server*)
+  @@ Dream.logger (*Logs incomeing requests and their responses to the terminal*)
+  @@ Dream.router [ (*Determines which handler should process an incoming request *)
     Dream.get "/api/cells" Routes.get_cells;
     Dream.get "/api/cells/:coord" Routes.get_cell;
     Dream.put "/api/cells/:coord" Routes.update_cell;
@@ -12,4 +12,6 @@ let () =
     Dream.post "/api/undo" Routes.undo;
     Dream.post "/api/redo" Routes.redo;
     Dream.get "/api/history" Routes.get_history;
+
+    Dream.get "/api/health_check" Routes.health_check;
   ]

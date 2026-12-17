@@ -3,6 +3,10 @@ let make = (
     ~numRows: int,
     ~numCols: int,
     ~onResize: (int, int) => unit,
+    ~onUndo: unit => unit,
+    ~onRedo: unit => unit,
+    ~canUndo: bool,
+    ~canRedo: bool,
 ) => {
     let (isOpen, setIsOpen) = React.useState(() => false)
 
@@ -13,11 +17,21 @@ let make = (
 
     <div className="toolbar">
         <div className="undo-redo">
-            <button className="undo-button">
+            <button
+                className="undo-button"
+                onClick={_ => onUndo()}
+                disabled={!canUndo}
+                title="Undo"
+            >
                 <Icons.UndoIcon />
             </button>
 
-            <button className="redo-button">
+            <button
+                className="redo-button"
+                onClick={_ => onRedo()}
+                disabled={!canRedo}
+                title="Redo"
+            >
                 <Icons.RedoIcon />
             </button>
         </div>

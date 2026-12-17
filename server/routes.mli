@@ -26,3 +26,5 @@ val redo : Dream.handler
 
 (** Returns whether undo and redo operations are available. *)
 val get_history : Dream.handler
+
+val health_check : Dream.handler

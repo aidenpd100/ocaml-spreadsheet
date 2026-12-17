@@ -5,5 +5,7 @@
   camlsheet
   coord
   json
-  persistence)
- (modules main routes state))
+  persistence
+  lwt)
+ (modules main routes state)
+ (preprocess (pps lwt_ppx)))
