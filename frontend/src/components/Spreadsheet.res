@@ -28,6 +28,9 @@ let make = () => {
     let editingRef = React.useRef(None)
     let draftRef = React.useRef("")
 
+    // Store the starting coordinate and original draft during a formula drag
+    let formulaDragRef = React.useRef(None)
+
     // Display an application error with its operation context
     let showError = (operation: string, error: JSON.t) => {
         let message = Api.getErrorMessage(error)
@@ -146,15 +149,40 @@ let make = () => {
         setDraftText(_ => text)
     }
 
-    // Insert a cell reference into the current formula draft
-    let insertCellReference = (coord: Coord.t) => {
-        let reference = Coord.toA1(coord)
-        let updatedFormula = draftRef.current ++ reference
-        handleEdit(updatedFormula)
+    // Start selecting a formula reference and preserve the original draft
+    let startFormulaDrag = (coord: Coord.t) => {
+        let originalDraft = draftRef.current
+
+        formulaDragRef.current = Some((coord, originalDraft))
+
+        handleEdit(originalDraft ++ Coord.toA1(coord))
+    }
+
+    // Update the formula reference as the user drags across cells
+    let extendFormulaDrag = (coord: Coord.t) => {
+        switch formulaDragRef.current {
+        | Some((startCoord, originalDraft)) =>
+            let reference = if startCoord == coord {
+                Coord.toA1(startCoord)
+            } else {
+                Coord.toA1(startCoord) ++ ":" ++ Coord.toA1(coord)
+            }
+
+            handleEdit(originalDraft ++ reference)
+
+        | None => ()
+        }
+    }
+
+    // Finish selecting a formula reference without committing the formula
+    let stopFormulaDrag = () => {
+        formulaDragRef.current = None
     }
 
     // Commit the completed edit to the backend
     let commitEdit = () => {
+        formulaDragRef.current = None
+
         switch editingRef.current {
         | Some(coord) =>
             let raw = draftRef.current
@@ -177,6 +205,7 @@ let make = () => {
 
     // Discard the draft without updating the backend
     let cancelEdit = () => {
+        formulaDragRef.current = None
         editingRef.current = None
         setHasDraft(_ => false)
         setIsEditing(_ => false)
@@ -378,7 +407,9 @@ let make = () => {
             selectionEnd={selectionEnd}
             onExtendSelection={handleExtendSelection}
             isFormulaEditing={isFormulaEditing}
-            onInsertReference={insertCellReference}
+            onStartFormulaDrag={startFormulaDrag}
+            onExtendFormulaDrag={extendFormulaDrag}
+            onStopFormulaDrag={stopFormulaDrag}
         />
     </div>
 }

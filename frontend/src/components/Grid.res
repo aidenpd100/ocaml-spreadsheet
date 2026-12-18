@@ -19,7 +19,9 @@ let make = (
     ~selectionEnd: Coord.t,
     ~onExtendSelection: Coord.t => unit,
     ~isFormulaEditing: bool,
-    ~onInsertReference: Coord.t => unit,
+    ~onStartFormulaDrag: Coord.t => unit,
+    ~onExtendFormulaDrag: Coord.t => unit,
+    ~onStopFormulaDrag: unit => unit,
 ) => {
 
     // Determine the boundaries of the selected rectangle
@@ -81,8 +83,10 @@ let make = (
                 isEditing={isSelected && isEditing}
                 onMouseDown={event => {
                     if isFormulaEditing {
+                        // Prevent the formula input from losing focus
                         ReactEvent.Mouse.preventDefault(event)
-                        onInsertReference(coord)
+
+                        onStartFormulaDrag(coord)
                     } else {
                         onStopEdit()
 
@@ -95,7 +99,10 @@ let make = (
                     }
                 }}
                 onMouseEnter={() =>
-                    if isDragging {
+                    if isFormulaEditing {
+                        // Extend the reference only when a formula drag is active
+                        onExtendFormulaDrag(coord)
+                    } else if isDragging {
                         onExtendSelection(coord)
                     }
                 }
@@ -185,8 +192,14 @@ let make = (
         className="spreadsheet-grid"
         tabIndex={0}
         onKeyDown={handleKeyDown}
-        onMouseUp={_ => setIsDragging(_ => false)}
-        onMouseLeave={_ => setIsDragging(_ => false)}
+        onMouseUp={_ => {
+            setIsDragging(_ => false)
+            onStopFormulaDrag()
+        }}
+        onMouseLeave={_ => {
+            setIsDragging(_ => false)
+            onStopFormulaDrag()
+        }}
         ref={ReactDOM.Ref.domRef(gridRef)}
     >
         <div className="column-headers">
