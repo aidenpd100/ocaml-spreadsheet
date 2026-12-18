@@ -52,6 +52,13 @@ let make = (
                         ReactEvent.Keyboard.stopPropagation(event)
                         onCancelEdit()
 
+                    | "ArrowUp" | "ArrowDown" | "ArrowLeft" | "ArrowRight" =>
+                        // Keep arrow keys inside the input when editing a formula.
+                        // Otherwise, allow the grid to commit the edit and move selection.
+                        if String.startsWith(value, "=") {
+                            ReactEvent.Keyboard.stopPropagation(event)
+                        }
+
                     | _ =>
                         ReactEvent.Keyboard.stopPropagation(event)
                     }
