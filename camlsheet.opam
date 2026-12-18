@@ -2,8 +2,14 @@
 opam-version: "2.0"
 synopsis:
   "A web spreadsheet with incremental recalculation, written in OCaml"
+description: """
+An interactive web-based spreadsheet featuring formula evaluation,
+   dependency tracking, incremental recalculation, undo and redo,
+   JSON persistence, and a ReScript React frontend."""
+maintainer: ["njones86@jh.edu" "adeffne2@jh.edu" "mvoeltn1@jh.edu"]
+authors: ["Nikay Jones" "Aiden Deffner" "Max Voeltner"]
 depends: [
-  "ocaml" {>= "5.0"}
+  "ocaml" {>= "5.5.0"}
   "dune" {>= "3.24"}
   "core"
   "ppx_jane"
@@ -12,6 +18,8 @@ depends: [
   "menhir" {>= "20180523"}
   "dream"
   "lwt"
+  "lwt_ppx"
+  "sexplib0" {with-test}
   "ounit2" {with-test}
   "qcheck-core" {with-test}
   "qcheck-ounit" {with-test}
