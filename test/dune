@@ -1,34 +1,41 @@
 (test
  (name test_interpreter)
  (modules test_interpreter)
- (libraries camlsheet coord ounit2 sexplib0))
+ (libraries camlsheet coord ounit2 sexplib0)
+ (instrumentation (backend bisect_ppx_ng)))
 
 (test
  (name test_coord)
  (modules test_coord)
- (libraries coord ounit2))
+ (libraries coord ounit2)
+ (instrumentation (backend bisect_ppx_ng)))
 
 (test
  (name test_json)
  (modules test_json)
- (libraries camlsheet coord json yojson ounit2))
+ (libraries camlsheet coord json yojson ounit2)
+ (instrumentation (backend bisect_ppx_ng)))
 
 (test
  (name test_persistence)
  (modules test_persistence)
- (libraries camlsheet coord json persistence yojson ounit2))
+ (libraries camlsheet coord json persistence yojson ounit2)
+ (instrumentation (backend bisect_ppx_ng)))
 
- (test
+(test
  (name test_depgraph)
  (modules test_depgraph)
- (libraries depgraph camlsheet ounit2 qcheck-core qcheck-ounit))
+ (libraries depgraph camlsheet ounit2 qcheck-core qcheck-ounit)
+ (instrumentation (backend bisect_ppx_ng)))
 
- (test
+(test
  (name test_sheet)
  (modules test_sheet)
- (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit))
+ (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit)
+ (instrumentation (backend bisect_ppx_ng)))
 
- (test
+(test
  (name test_history)
  (modules test_history)
- (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit))
+ (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit)
+ (instrumentation (backend bisect_ppx_ng)))
