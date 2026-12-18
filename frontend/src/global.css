@@ -154,6 +154,7 @@ input {
     min-width: 0;
     overflow: auto;
     user-select: none; /* no text highlighting while dragging across cells */
+    position: relative; /* so the cycle arrows can be placed on top of it */
 }
 
 .spreadsheet-row {
@@ -337,4 +338,21 @@ input {
 .undo-button:disabled:hover,
 .redo-button:disabled:hover {
     background-color: transparent;
+}
+
+/* Cycle arrows: drawn on top of the cells, under the sticky headers,
+   and clicks go through them to the cells */
+.cycle-arrows {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.cycle-arrow {
+    fill: none;
+    stroke: #dc2626;
+    stroke-width: 2;
+    opacity: 0.5; /* see-through, so text under an arrow stays readable */
 }

@@ -195,5 +195,7 @@ let make = (
         </div>
 
         {React.array(rows)}
+
+        <CycleArrow cellTexts={cellTexts} cellValues={cellValues} numRows={numRows} numCols={numCols} />
     </div>
 }
