@@ -1,7 +1,5 @@
 (** basic math operators *)
 type binop = Add | Sub | Mul | Div
-[@@deriving equal, sexp]              (** getting an equal function for binop
-                                          the sexp is gonna make the AST easier to read during debugging *)
 
 (** the cells get parsed into an [expr] which is its own AST *)
 type expr =
@@ -15,8 +13,6 @@ type expr =
 and arg =                             (** arguments for calls; ex: SUM(1, A1:A10, -(MIN(10, -3))) *)
   | Expr of expr                      (** any of the expressions above are valid in a function call *)
   | Range of Coord.t * Coord.t        (** a 2D range of cells where both Coords are opposite corners - ranges are only valid as args *)
-[@@deriving equal, sexp]              (** getting an equal function for [expr & arg]
-                                          the sexp is gonna make the AST easier to read during debugging *)
 
 (** [refs e] returns a list of cell references in the AST expr [e]
  used to build the dependency graph. 

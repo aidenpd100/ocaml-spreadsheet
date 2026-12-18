@@ -1,41 +1,52 @@
-(test
+(executable
  (name test_interpreter)
  (modules test_interpreter)
- (libraries camlsheet coord ounit2 sexplib0)
- (instrumentation (backend bisect_ppx_ng)))
+ (libraries camlsheet coord ounit2 sexplib0))
 
-(test
+(executable
  (name test_coord)
  (modules test_coord)
- (libraries coord ounit2)
- (instrumentation (backend bisect_ppx_ng)))
+ (libraries coord ounit2))
 
-(test
+(executable
  (name test_json)
  (modules test_json)
- (libraries camlsheet coord json yojson ounit2)
- (instrumentation (backend bisect_ppx_ng)))
+ (libraries camlsheet coord json yojson ounit2))
 
-(test
+(executable
  (name test_persistence)
  (modules test_persistence)
- (libraries camlsheet coord json persistence yojson ounit2)
- (instrumentation (backend bisect_ppx_ng)))
+ (libraries camlsheet coord json persistence yojson ounit2))
 
-(test
+(executable
  (name test_depgraph)
  (modules test_depgraph)
- (libraries depgraph camlsheet ounit2 qcheck-core qcheck-ounit)
- (instrumentation (backend bisect_ppx_ng)))
+ (libraries depgraph camlsheet ounit2 qcheck-core qcheck-ounit))
 
-(test
+(executable
  (name test_sheet)
  (modules test_sheet)
- (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit)
- (instrumentation (backend bisect_ppx_ng)))
+ (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit))
 
-(test
+(executable
  (name test_history)
  (modules test_history)
- (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit)
- (instrumentation (backend bisect_ppx_ng)))
+ (libraries camlsheet coord ounit2 qcheck-core qcheck-ounit))
+
+; runs every test, and keeps the coverage files bisect writes (in _bisect)
+; so bisect-ppx-report can find them
+(rule
+ (target (dir "_bisect"))
+ (alias runtest)
+ (action
+  (setenv BISECT_FILE "_bisect/bisect"
+   (progn
+    (run mkdir -p _bisect)
+    (run touch _bisect/dummy)
+    (run %{exe:test_interpreter.exe})
+    (run %{exe:test_coord.exe})
+    (run %{exe:test_json.exe})
+    (run %{exe:test_persistence.exe})
+    (run %{exe:test_depgraph.exe})
+    (run %{exe:test_sheet.exe})
+    (run %{exe:test_history.exe})))))
