@@ -19,7 +19,8 @@ let fromA1 = (ref: string): option<Coord.t> => {
         )
 
         switch Int.fromString(digits) {
-        | Some(row) if row > 0 => Some(Coord.create(row - 1, col - 1))
+        | Some(row) if row > 0 && !String.startsWith(digits, "0") =>
+            Some(Coord.create(row - 1, col - 1))
         | _ => None
         }
     }
