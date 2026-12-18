@@ -65,7 +65,7 @@ let send = async (url: string, method: string, body: option<JSON.t>) => {
 
         let response = await fetchWithOptions(url, options)
         await handleResponse(response)
-        
+
     } catch {
         | _ => Error(JSON.Encode.string("Could not send"))
     }
@@ -153,4 +153,19 @@ let saveSheet = () => {
 let loadSheet = async (data: JSON.t) => {
   let response = await send("/api/load", "POST", Some(data))
   decodeCellResponse(response, "changed")
+}
+
+/* Extract a readable error message from an API response */
+let getErrorMessage = (error: JSON.t): string => {
+    switch JSON.Decode.string(error) {
+    | Some(message) => message
+    | None =>
+        switch JSON.Decode.object(error) {
+        | Some(obj) =>
+            Dict.get(obj, "error")
+                ->Option.flatMap(JSON.Decode.string)
+                ->Option.getOr("An unexpected error occurred")
+        | None => "An unexpected error occurred"
+        }
+    }
 }

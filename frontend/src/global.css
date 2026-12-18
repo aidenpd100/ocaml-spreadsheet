@@ -371,3 +371,30 @@ input {
     stroke-width: 2;
     opacity: 0.5; /* see-through, so text under an arrow stays readable */
 }
+
+/* Banner error handling */
+.error-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    background-color: #fef2f2;
+    border-bottom: 1px solid #fecaca;
+    color: #b91c1c;
+    font-size: 13px;
+}
+
+.error-dismiss {
+    background: transparent;
+    border: none;
+    color: #b91c1c;
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0 6px;
+    border-radius: 4px;
+}
+
+.error-dismiss:hover {
+    background-color: #fee2e2;
+}

@@ -10,6 +10,7 @@ let make = () => {
     let (numCols, setNumCols) = React.useState(() => 26)
     let (isEditing, setIsEditing) = React.useState(() => false)
     let (hasDraft, setHasDraft) = React.useState(() => false)
+    let (errorMessage, setErrorMessage) = React.useState ((): option<string> => None)
 
     let (selectionEnd, setSelectionEnd) = React.useState(
         () => Coord.create(0, 0)
@@ -26,6 +27,12 @@ let make = () => {
     let (draftText, setDraftText) = React.useState(() => "")
     let editingRef = React.useRef(None)
     let draftRef = React.useRef("")
+
+    // Display an application error with its operation context
+    let showError = (operation: string, error: JSON.t) => {
+        let message = Api.getErrorMessage(error)
+        setErrorMessage(_ => Some(operation ++ ": " ++ message))
+    }
 
     // Apply raw and evaluated cell data returned by the backend
     let applyCells = (updatedCells: array<CellData.t>) => {
@@ -64,7 +71,8 @@ let make = () => {
             | None => ()
             }
 
-        | Error(error) => Console.log(error)
+        | Error(error) =>
+            showError("Unable to retrieve history", error)
         }
     }
 
@@ -77,7 +85,8 @@ let make = () => {
             applyCells(updatedCells)
             await refreshHistory()
 
-        | Error(error) => Console.log(error)
+        | Error(error) =>
+            showError("Unable to update " ++ Coord.toA1(coord), error)
         }
     }
 
@@ -92,7 +101,8 @@ let make = () => {
 
         switch result {
         | Ok(data) => applyCells(data)
-        | Error(error) => Console.log(error)
+        | Error(error) =>
+            showError("Unable to retrieve cells", error)
         }
     }
 
@@ -183,7 +193,8 @@ let make = () => {
             applyCells(updatedCells)
             await refreshHistory()
 
-        | Error(error) => Console.log(error)
+        | Error(error) =>
+            showError("Unable to undo", error)
         }
     }
 
@@ -198,7 +209,8 @@ let make = () => {
             applyCells(updatedCells)
             await refreshHistory()
 
-        | Error(error) => Console.log(error)
+        | Error(error) =>
+            showError("Unable to redo", error)
         }
     }
 
@@ -210,7 +222,8 @@ let make = () => {
         | Ok(data) =>
             FileUtils.downloadJson("camlsheet.json", data)
 
-        | Error(error) => Console.log(error)
+        | Error(error) =>
+            showError("Unable to save spreadsheet", error)
         }
     }
 
@@ -228,13 +241,15 @@ let make = () => {
                         applyCells(updatedCells)
                         await refreshHistory()
 
-                    | Error(error) => Console.log(error)
+                    | Error(error) =>
+                        showError("Unable to load spreadsheet", error)
                     }
                 }
 
                 let _ = loadSpreadsheet()
 
-            | Error(error) => Console.log(error)
+            | Error(error) =>
+                setErrorMessage(_ => Some("Unable to open file: " ++ error))
             }
         })
     }
@@ -294,7 +309,7 @@ let make = () => {
             )
 
         | Error(message) =>
-            Console.log(message)
+            setErrorMessage(_ => Some(message))
         }
     }
 
@@ -305,6 +320,23 @@ let make = () => {
             }}
             onLoad={handleLoad}
         />
+
+        {switch errorMessage {
+        | Some(message) =>
+            <div className="error-banner" role="alert">
+                <span>
+                    {React.string(message)}
+                </span>
+                <button
+                    className="error-dismiss"
+                    onClick={_ => setErrorMessage(_ => None)}
+                    ariaLabel="Dismiss error"
+                >
+                    {React.string("×")}
+                </button>
+            </div>
+        | None => React.null
+        }}
 
         <ToolBar
             numRows={numRows}
