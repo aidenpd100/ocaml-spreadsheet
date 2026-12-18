@@ -1,18 +1,16 @@
-open Camlsheet
-
 (** Manages the current spreadsheet and its history
     within the Dream server. *)
 
 (** Returns the current spreadsheet. *)
-val get_sheet : unit -> Sheet.t
+val get_sheet : unit -> Camlsheet.Sheet.t
 
 (** Records an updated spreadsheet in the history,
     allowing the previous version to be restored. *)
-val push_sheet : Sheet.t -> unit
+val push_sheet : Camlsheet.Sheet.t -> unit
 
 (** Replaces the current spreadsheet with a new one
     and resets the undo/redo history. *)
-val replace_sheet : Sheet.t -> unit
+val replace_sheet : Camlsheet.Sheet.t -> unit
 
 (** Undoes the most recent spreadsheet edit.
     Returns [Ok ()] if successful, or [Error message]

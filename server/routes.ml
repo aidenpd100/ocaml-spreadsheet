@@ -1,5 +1,3 @@
-open Camlsheet
-
 (** Converts a JSON value into an HTTP response. *)
 let json_response ?(status = `OK) json =
   Dream.json ~status (Yojson.Safe.to_string json)
@@ -17,7 +15,7 @@ let get_cell request =
   match Coord.of_a1 coord with 
   | Some coordinate -> 
       let sheet = State.get_sheet () in 
-      (match Sheet.get sheet coordinate with
+      (match Camlsheet.Sheet.get sheet coordinate with
       | Some cell -> json_response (Json.cell_to_json coordinate cell)
       | None -> json_response (Json.empty_cell_to_json coordinate))
   | None -> error_response `Bad_Request "Invalid Coordinate"
@@ -30,7 +28,7 @@ let get_cells request =
     (match Coord.of_a1 s, Coord.of_a1 e with
     | Some s_coord, Some e_coord ->
       let sheet = State.get_sheet () in
-      let cells_list = Sheet.in_range sheet s_coord e_coord in
+      let cells_list = Camlsheet.Sheet.in_range sheet s_coord e_coord in
       let json_list = List.map(fun (coord, cell) -> Json.cell_to_json coord cell) cells_list in
       json_response (`Assoc [("cells", `List json_list)])
       | _ -> error_response `Bad_Request "Invalid Coordinate")
@@ -47,7 +45,7 @@ let update_cell request =
          | Ok raw ->
              let sheet = State.get_sheet () in
              let updated_sheet, affected_coords =
-               Sheet.set sheet coordinate raw in
+               Camlsheet.Sheet.set sheet coordinate raw in
              State.push_sheet updated_sheet;
              json_response (`Assoc [
                ("changed", Json.changed_to_json updated_sheet affected_coords)
@@ -70,7 +68,7 @@ let load_sheet request =
     | Ok new_sheet ->
         let old_sheet = State.get_sheet () in
         State.replace_sheet new_sheet;
-        let affected_list = Sheet.diff old_sheet new_sheet in
+        let affected_list = Camlsheet.Sheet.diff old_sheet new_sheet in
         let affected_json = Json.changed_to_json new_sheet affected_list in
         json_response (`Assoc [("changed", affected_json)])
     | Error message ->
@@ -84,7 +82,7 @@ let undo _request =
   match State.undo () with
   | Ok () ->
     let new_sheet = State.get_sheet () in
-    let affected_cells = Sheet.diff old_sheet new_sheet in
+    let affected_cells = Camlsheet.Sheet.diff old_sheet new_sheet in
     let updated_json = Json.changed_to_json new_sheet affected_cells in
     json_response (`Assoc [("changed", updated_json)])
   | Error message -> error_response `Bad_Request message
@@ -94,7 +92,7 @@ let redo _request =
   match State.redo () with
   | Ok () ->
     let new_sheet = State.get_sheet () in
-    let affected_cells = Sheet.diff old_sheet new_sheet in
+    let affected_cells = Camlsheet.Sheet.diff old_sheet new_sheet in
     let updated_json = Json.changed_to_json new_sheet affected_cells in
     json_response (`Assoc [("changed", updated_json)])
   | Error message -> error_response `Bad_Request message
