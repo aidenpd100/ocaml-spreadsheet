@@ -37,29 +37,39 @@ let handleResponse = async (response: response) => {
 
 /* GET request helper */
 let get = async (url: string) => {
-  let response = await fetch(url)
-  await handleResponse(response)
+    try {
+        let response = await fetch(url)
+        await handleResponse(response)
+    } catch {
+        | _ => Error(JSON.Encode.string("Could not retrieve"))
+    }
 }
 
 /* POST and PUT request helper */
 let send = async (url: string, method: string, body: option<JSON.t>) => {
-  let headers = Dict.make()
-  Dict.set(headers, "Content-Type", "application/json")
+    try  {
+        let headers = Dict.make()
+        Dict.set(headers, "Content-Type", "application/json")
 
-  let options = switch body {
-  | Some(data) => {
-      method,
-      headers,
-      body: JSON.stringify(data),
-    }
-  | None => {
-      method,
-      headers,
-    }
-  }
+        let options = switch body {
+        | Some(data) => {
+            method,
+            headers,
+            body: JSON.stringify(data),
+            }
+        | None => {
+            method,
+            headers,
+            }
+        }
 
-  let response = await fetchWithOptions(url, options)
-  await handleResponse(response)
+        let response = await fetchWithOptions(url, options)
+        await handleResponse(response)
+        
+    } catch {
+        | _ => Error(JSON.Encode.string("Could not send"))
+    }
+    
 }
 
 /* Decode cell arrays returned by the backend */
