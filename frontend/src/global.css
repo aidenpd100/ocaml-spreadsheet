@@ -317,6 +317,21 @@ input {
     border: 1px solid #171717;
 }
 
+.dimension-error {
+    color: #dc2626;
+    font-size: 12px;
+    margin: 8px 0;
+}
+
+.apply-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.apply-button:disabled:hover {
+    opacity: 0.4;
+}
+
 /* Cell */
 .cell-input {
     width: 100%;

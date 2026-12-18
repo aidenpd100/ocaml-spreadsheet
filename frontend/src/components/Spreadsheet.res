@@ -272,24 +272,30 @@ let make = () => {
 
     // Resize the spreadsheet and keep selection within bounds
     let handleResize = (rows: int, cols: int) => {
-        commitEdit()
+        switch Dimensions.validate(rows, cols) {
+        | Ok() =>
+            commitEdit()
 
-        setNumRows(_ => rows)
-        setNumCols(_ => cols)
+            setNumRows(_ => rows)
+            setNumCols(_ => cols)
 
-        setSelectedCell(previous =>
-            Coord.create(
-                min(previous.row, rows - 1),
-                min(previous.col, cols - 1)
+            setSelectedCell(previous =>
+                Coord.create(
+                    min(previous.row, rows - 1),
+                    min(previous.col, cols - 1)
+                )
             )
-        )
 
-        setSelectionEnd(previous =>
-            Coord.create(
-                min(previous.row, rows - 1),
-                min(previous.col, cols - 1)
+            setSelectionEnd(previous =>
+                Coord.create(
+                    min(previous.row, rows - 1),
+                    min(previous.col, cols - 1)
+                )
             )
-        )
+
+        | Error(message) =>
+            Console.log(message)
+        }
     }
 
     <div className="spreadsheet">

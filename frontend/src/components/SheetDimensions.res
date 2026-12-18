@@ -13,9 +13,32 @@ let make = (
         () => Int.toString(numCols)
     )
 
+    let validation = switch (
+        Dimensions.parseDimension(draftRows),
+        Dimensions.parseDimension(draftCols)
+    ) {
+    | (Some(rows), Some(cols)) =>
+        Dimensions.validate(rows, cols)
+    | _ =>
+        Error("Rows and columns must be valid whole numbers")
+    }
+
+    let isValid = 
+        switch validation {
+            | Ok () => true
+            | Error (_) => false
+        
+    // Return true if validation succeeded
+    // Return false if validation failed
+    }
+
     let handleApply = () => {
-        switch (Int.fromString(draftRows), Int.fromString(draftCols)) {
-        | (Some(rows), Some(cols)) if rows > 0 && cols > 0 =>
+        switch (
+            Dimensions.parseDimension(draftRows),
+            Dimensions.parseDimension(draftCols),
+            validation
+        ) {
+        | (Some(rows), Some(cols), Ok()) => 
             onApply(rows, cols)
         | _ => ()
         }
@@ -50,6 +73,14 @@ let make = (
             />
         </div>
 
+        {switch validation {
+        | Ok() => React.null
+        | Error(message) =>
+            <p className="dimension-error">
+                {React.string(message)}
+            </p>
+        }}
+
         <div className="dimensions-actions">
             <button
                 className="cancel-button"
@@ -58,7 +89,8 @@ let make = (
                 {React.string("Cancel")}
             </button>
 
-            <button
+            <button 
+                disabled={!isValid}
                 className="apply-button"
                 onClick={_ => handleApply()}
             >
