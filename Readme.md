@@ -1,6 +1,6 @@
 ## Progress
 
-**Files:** `src/camlsheet/lexer.mll`, `parser.mly`, `ast.ml(i)`, `formula.ml(i)`, `evaluator.ml(i)`, `src/coord.ml(i)`
+**Files:** `src/camlsheet/lexer.mll`, `parser.mly`, `ast.ml(i)`, `formula.ml(i)`, `evaluator.ml(i)`, `src/coord.ml(i)`, `state.ml`
 
 **Working**
 - Lexer (ocamllex) and parser (Menhir): numbers, cell refs, `+ - * /`, unary minus, parentheses, function calls with ranges (`SUM(A1:B3, 5)`)
@@ -11,6 +11,8 @@
 - Errors are values (`#DIV/0!`, `#VALUE!`, `#NAME?`) that pass through formulas that use them
 - `Ast.refs`: the cells a formula reads, with ranges expanded and no duplicates (used for the dependency graph)
 - `Coord`: `A1` ↔ (row, col), and rectangular ranges
+- history in state.ml is working as our mutable reference for the state of the spreadhseet
+- the frontend correctly draws arrows connecting dependant & dependee cells in a cycle
 
 **Design choices**
 - `eval` takes `lookup : Coord.t -> value`, so the evaluator doesn't depend on `Sheet` and can be tested with a fake sheet
@@ -21,14 +23,15 @@
 **Not done yet**
 - Leading zeros are accepted (`A01` reads as `A1`)
 
-**If you wanna test it**
-    dune utop src
-    Camlsheet.Formula.parse_cell "=SUM(A1:A3, 5)";;
-
 **Tests:** `test/test_interpreter.ml` (Formula & Evaluator)
+Note - `parser.ml` is at 59.72%.
+Menhir generates this file from our grammar, `parser.mly`.
+Every grammar rule in `parser.mly` is tested.
+We ignore the parser.ml coverage in our final coverage report
 
 **AI Usage:**
-- My guy Claude has been the most helpful with giving skeletons of code to work with and providing test cases to close in on completing the coverage 
+- My guy Claude has been the most helpful with giving skeletons of code to work with and providing test cases to close in on completing the coverage
+- CHATGPT & Claude did the frontend and worked out how to make the api calls when an event was triggered like updates and resizing
 
 ## Dependency graph, sheet, and undo/redo (Aiden)
 
