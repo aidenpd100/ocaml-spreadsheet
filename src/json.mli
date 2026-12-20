@@ -20,5 +20,5 @@ val changed_to_json : Camlsheet.Sheet.t -> Coord.t list -> Yojson.Safe.t
     if the raw field is missing or is not a string. *)
 val raw_of_json : Yojson.Safe.t -> (string, string) result
 
-(** This function takes a coordinate and returns the JSOn representation of an empty cell*)   
+(** This function takes a coordinate and returns the JSON representation of an empty cell*)   
 val empty_cell_to_json : Coord.t -> Yojson.Safe.t

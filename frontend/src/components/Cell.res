@@ -1,3 +1,4 @@
+/* Render an individual spreadsheet cell and handle its editing interactions */
 @react.component
 let make = (
     ~value: string,
@@ -12,7 +13,7 @@ let make = (
     ~onMouseDown: ReactEvent.Mouse.t => unit,
     ~onMouseEnter: unit => unit,
 ) => {
-    let className =
+    let className = /* Dynamic css classes*/
         "spreadsheet-cell" ++
         (isSelected ? " selected" : "") ++
         (isInRange ? " in-range" : "") ++
@@ -22,7 +23,7 @@ let make = (
         className={className}
         onMouseDown={event =>
             if !isEditing {
-                onMouseDown(event)
+                onMouseDown(event) /* Handles mouse events when mouse is clicked. The grid handles the specific output for the event */
             }
         }
         onMouseEnter={_ => onMouseEnter()}
@@ -32,7 +33,7 @@ let make = (
             }
         }
     >
-        {if isEditing {
+        {if isEditing { /* Conditional rendering */
             <input
                 className="cell-input"
                 autoFocus=true
@@ -41,7 +42,7 @@ let make = (
                     onEdit(ReactEvent.Form.target(event)["value"])
                 }
                 onBlur={_ => onStopEdit()}
-                onKeyDown={event =>
+                onKeyDown={event => 
                     switch ReactEvent.Keyboard.key(event) {
                     | "Enter" | "Tab" =>
                         ReactEvent.Keyboard.preventDefault(event)

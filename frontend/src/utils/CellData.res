@@ -21,7 +21,11 @@ let getString = (obj: dict<JSON.t>, key: string): option<string> => {
   }
 }
 
-/* Decode a single cell */
+/* Decode a single cell 
+ Checks if it is a json and then creates a tuple containing the results
+ of retreiving each required field
+ the object gets rejected if any field is missing
+*/
 let decode = (data: JSON.t): option<t> => {
   switch JSON.Decode.object(data) {
   | Some(obj) =>

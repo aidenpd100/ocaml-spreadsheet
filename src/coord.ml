@@ -1,6 +1,7 @@
 open Core
 
-(* made a module so we could make Coord a comparable *)
+(* Define the internal representation for coord and derive the comparison and sexp
+functions required by Comparable.Make *)
 module T = struct
   type t = { row : int; col : int } [@@deriving compare, sexp]
 end
@@ -8,9 +9,14 @@ end
 include T
 include Comparable.Make (T)
 
+(* This functions converst the spreadsheet column labels into 1 based column labels (versus 0 based) *)
 let letters_to_col_num (letters : string) : int =
-  (* function that adds the letter value to the running column total*)
+  (* function that adds the letter value to the running column total. 
+    acc stores the running total for the coord and positional index and letter isthe current character
+    being processed *)
   let fold_fun (acc : int * int) (letter : char) : int * int =
+    (* calculates the positional contribution of the current letter and then adds
+      it to the running total*)
     let running_col_num, index = acc in
     (* make it 1 based for the shifting logic to work out 
        ex if we did 0 base: (A: 0 * 26^whatever gives 0 so that doesn't help) *)
@@ -18,13 +24,18 @@ let letters_to_col_num (letters : string) : int =
     (running_col_num + (letter_value * (Int.pow 26 index)), index + 1)
   in
   (* fold across the letters and accumulate a column position *)
+  (* reverse the string to process the least sig char first. String.fold  iterates over
+    every char in the string while maintaining an accumulator, its takes a string, accumulator,
+    and function as its parameters and then calls that function on every char in the string while
+     updating the accumulator*)
   let col_num, _ = String.fold (String.rev letters) ~init:(0, 0) ~f:fold_fun in
   col_num
 
+(* Converts a spreadsheet reference into (x,y) coordinates *)
 let of_a1 (cell_ref_str : string) : t option =
-  (* the leading letters are the column *)
+  (* Gets the leading letters. The leading letters are the column *)
   let letters = String.take_while cell_ref_str ~f:Char.is_alpha in
-  (* everything after the letters should be the row number *)
+  (* Gets the rows.Everything after the letters should be the row number *)
   let digits = String.drop_prefix cell_ref_str (String.length letters) in
   (* converting column label to 1 based column index *)
   let col = letters_to_col_num letters in
@@ -57,6 +68,8 @@ let get_col (coord : t) : int =
 
 (* converting coord to the string repr shown on the UI *)
 let to_a1 (c : t) : string =
+  (* n is the remaining zero based column and acc is the accumulator containing
+  the current generated letters*)
   let rec col_letters n acc =
     (* example of whats going on here w/ example
       we have col : 56
@@ -82,7 +95,7 @@ let to_a1 (c : t) : string =
   (* computing the column letters and sticking it in front of the row nunber (1 indexed) *)
   (col_letters c.col "") ^ Int.to_string (c.row + 1)
 
-(* ordering the row and col nums b/c range requires low to high *)
+(* ordering the row and col nums b/c range requires low to high. This gives the boundaries for the range *)
 let order_coord_rows_and_cols (coord1 : t) (coord2 : t) : (int * int) * (int * int) =
   (Int.min coord1.row coord2.row, Int.max coord1.row coord2.row),
   (Int.min coord1.col coord2.col, Int.max coord1.col coord2.col)
@@ -93,5 +106,11 @@ let range (coord1 : t) (coord2 : t) : t list =
   (* getting lists of ints for all numbers in range min to max for rows and cols *)
   let rows = List.range min_row (max_row + 1) in
   let cols = List.range min_col (max_col + 1) in
-  (* matching row to col and mapping pairings to coords *)
+  (* matching row to col and mapping pairings to coords. Cartesian product.
+  For one row you get a coordinate associated with every column *)
   List.concat_map rows ~f:(fun row -> List.map cols ~f:(fun col -> { row; col }))
+
+
+
+
+  

@@ -2,7 +2,7 @@
 
 @react.component
 let make = (
-    ~cellValues: Belt.Map.String.t<string>,
+    ~cellValues: Belt.Map.String.t<string>, /*Immutable maps with string keys and string values */
     ~selectedCell: Coord.t,
     ~onSelectCell: Coord.t => unit,
     ~numRows: int,
@@ -38,6 +38,7 @@ let make = (
         index => Coord.columnToLabel(index)
     )
 
+    // Generate column headers 
     let columnHeaders = Array.mapWithIndex(columnLabels, (label, colIndex) => {
         let className = if colIndex >= minCol && colIndex <= maxCol {
             "column-header selected"

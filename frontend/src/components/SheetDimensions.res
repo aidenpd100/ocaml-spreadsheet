@@ -1,3 +1,4 @@
+/* Allows users to propose new dimensions, validates them, and either apply or discard the changes */
 @react.component
 let make = (
     ~numRows: int,
@@ -5,14 +6,18 @@ let make = (
     ~onApply: (int, int) => unit,
     ~onCancel: unit => unit,
 ) => {
+    /*Draft state is used because we only want the dimensions to change when the user clicks apply */
+    /* Draft state for proposed num rows */
     let (draftRows, setDraftRows) = React.useState(
         () => Int.toString(numRows)
     )
 
+    /* Draft state for proposed num cols */
     let (draftCols, setDraftCols) = React.useState(
         () => Int.toString(numCols)
     )
 
+    /*Attempts to parse the strings into integers */
     let validation = switch (
         Dimensions.parseDimension(draftRows),
         Dimensions.parseDimension(draftCols)
@@ -33,13 +38,14 @@ let make = (
     }
 
     let handleApply = () => {
+        /* patterm match in integers for row/col and check validation */
         switch (
             Dimensions.parseDimension(draftRows),
             Dimensions.parseDimension(draftCols),
             validation
         ) {
         | (Some(rows), Some(cols), Ok()) => 
-            onApply(rows, cols)
+            onApply(rows, cols) /* call when everything succeeds */
         | _ => ()
         }
     }
@@ -54,6 +60,11 @@ let make = (
                 min="1"
                 value={draftCols}
                 onChange={event => {
+                    /* Retrieves the element associated with the form event
+                     then access the elements current value
+                     and then updates the draft column state with the new string
+                     react then recalulates the validation
+                     */
                     let value = ReactEvent.Form.target(event)["value"]
                     setDraftCols(_ => value)
                 }}

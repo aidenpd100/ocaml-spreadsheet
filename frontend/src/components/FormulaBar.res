@@ -1,6 +1,7 @@
+/* Display the selected cell reference and allow the user to edit a cells raw content */
 @react.component
 let make = (
-    ~selectedCell: Coord.t,
+    ~selectedCell: Coord.t, /* Props */
     ~value: string,
     ~onEdit: string => unit,
     ~onCommit: unit => unit,
@@ -8,7 +9,7 @@ let make = (
 ) => {
     <div className="formula-bar">
         <div className="cell-reference">
-            {React.string(Coord.toA1(selectedCell))}
+            {React.string(Coord.toA1(selectedCell))} /* Convert the coord into A1 style and displays it */
         </div>
 
         <input
@@ -17,7 +18,7 @@ let make = (
             placeholder="Enter a formula"
             value={value}
             onChange={event =>
-                onEdit(ReactEvent.Form.target(event)["value"])
+                onEdit(ReactEvent.Form.target(event)["value"]) /* extracts the new value and passes it to the parent through onEdit */
             }
             onBlur={_ => onCommit()}
             onKeyDown={event =>

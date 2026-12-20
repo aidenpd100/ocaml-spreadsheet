@@ -6,6 +6,7 @@
     Stores cell coordinates and raw inputs rather than
     calculated values, which can be recomputed when loading. *)
 let sheet_to_json (sheet : Camlsheet.Sheet.t) : Yojson.Safe.t =
+  (*Get the coord and raw for each cell*)
   let sheet_raw = Camlsheet.Sheet.to_raw sheet in
   let cells_json = List.map (fun (coord, raw) ->
     `Assoc [
@@ -24,11 +25,16 @@ let json_to_sheet (json : Yojson.Safe.t) : (Camlsheet.Sheet.t, string) result =
       match List.assoc_opt "cells" fields with
       | Some (`List cells_json) ->
           let rec process_cells acc = function
+            (*every json cell has bee processed. Rev to restore the orginal order
+              and passes the the cell to the Sheet function to reconstruct the spreadsheet*)
             | [] -> Ok (Camlsheet.Sheet.of_raw (List.rev acc))
             | cell_json :: rest -> (
+                (*Validate the individual cell and extract it coord and raw*)
                 match Json.json_to_cell cell_json with
                 | Ok (coord, raw) ->
+                    (*If success continues with the recursive call*)
                     process_cells ((coord, raw) :: acc) rest
+                  (* If not a success then send error message*)
                 | Error msg -> Error msg
               )
           in 
@@ -44,6 +50,7 @@ let json_to_sheet (json : Yojson.Safe.t) : (Camlsheet.Sheet.t, string) result =
 let save_sheet (file_path : string) (sheet : Camlsheet.Sheet.t) : (unit, string) result =
   try
     let json = sheet_to_json sheet in
+    (*serialize the json and write it to a specific path*)
     Yojson.Safe.to_file file_path json;
     Ok ()
   with
@@ -54,7 +61,9 @@ let save_sheet (file_path : string) (sheet : Camlsheet.Sheet.t) : (unit, string)
     reconstructed, or [Error message] if loading fails. *)
 let load_sheet (file_path : string) : (Camlsheet.Sheet.t, string) result =
   try
+    (*read the file and parse its contents into a yojson.safe.t value*)
     let json = Yojson.Safe.from_file file_path in
+    (*converts the json to a sheet)*)
     json_to_sheet json
   with
   | Sys_error msg -> Error ("Failed to load spreadsheet: " ^ msg)

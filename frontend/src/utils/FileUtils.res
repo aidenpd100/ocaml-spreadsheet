@@ -1,3 +1,5 @@
+/*Allow the frontend to download and upload JSON files */
+
 type element
 type file
 type fileList

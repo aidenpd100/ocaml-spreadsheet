@@ -1,7 +1,7 @@
 @react.component
 let make = (
-    ~onSave: unit => unit,
-    ~onLoad: unit => unit,
+    ~onSave: unit => unit, /* These are labeled arguments that represent callback functions by the parent component */
+    ~onLoad: unit => unit, /* Header notifies the parent function when the button is clicked */
 ) => {
     <header className="app-header">
         <h1>{React.string("CamlSheet")}</h1>

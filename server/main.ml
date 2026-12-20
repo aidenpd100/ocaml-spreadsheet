@@ -1,8 +1,8 @@
 let () =
   Dream.run (*Starts the dream server*)
-  @@ Dream.logger (*Logs incomeing requests and their responses to the terminal*)
+  @@ Dream.logger (*Logs incoming requests and their responses to the terminal*)
   @@ Dream.router [ (*Determines which handler should process an incoming request *)
-    Dream.get "/api/cells" Routes.get_cells;
+    Dream.get "/api/cells" Routes.get_cells; (*These are the routes*)
     Dream.get "/api/cells/:coord" Routes.get_cell;
     Dream.put "/api/cells/:coord" Routes.update_cell;
 

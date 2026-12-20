@@ -1,6 +1,6 @@
 @react.component
 let make = (
-    ~numRows: int,
+    ~numRows: int, /*These are the props (labeled arguments) */
     ~numCols: int,
     ~onResize: (int, int) => unit,
     ~onUndo: unit => unit,
@@ -8,8 +8,11 @@ let make = (
     ~canUndo: bool,
     ~canRedo: bool,
 ) => {
-    let (isOpen, setIsOpen) = React.useState(() => false)
+    let (isOpen, setIsOpen) = React.useState(() => false) /* Establishes the current state*/
 
+    /*Defines the callback that botifies the parent component 
+     and updates the local state to close the dimensions popup
+     */
     let handleApply = (rows, cols) => {
         onResize(rows, cols)
         setIsOpen(_ => false)
@@ -28,7 +31,7 @@ let make = (
 
             <button
                 className="redo-button"
-                onClick={_ => onRedo()}
+                onClick={_ => onRedo()} 
                 disabled={!canRedo}
                 title="Redo"
             >
@@ -42,7 +45,7 @@ let make = (
                 onClick={_ => setIsOpen(previous => !previous)}
             >
                 {React.string(
-                    Int.toString(numCols) ++ " × " ++ Int.toString(numRows)
+                    Int.toString(numCols) ++ " × " ++ Int.toString(numRows) /* Converst the dimensions to a display string */
                 )}
                 <Icons.ChevronDownIcon />
             </button>
