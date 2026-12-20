@@ -65,26 +65,31 @@ We ignore the parser.ml coverage in our final coverage report
 
 ## Coordinates, JSON, persistence, and server (Nikay)
 
-**Files:** `src/json.ml(i)`, `src/persistence.ml(i)`, `server/`
+**Files:** `src/json.ml(i)`, `src/persistence.ml(i)`, `server/main.ml`, `server/routes.ml`
 
 **Working**
-- JSON serialization of spreadsheet cells, including their coordinates, raw input, evaluated values, and value types
+- Coordinate creation and validation, conversion between A1-style references and zero-indexed coordinates, and rectangular range generation
+- Support for multi-letter column references and rejection of invalid coordinates, including references with leading zeros
+- JSON serialization of spreadsheet cells, including coordinates, raw inputs, evaluated values, and value types
 - JSON deserialization with input validation and error handling
-- Serialization of changed cells, including cells affected by dependency updates and cells that have been cleared
-- Spreadsheet persistence through JSON files
+- Serialization of affected cells, including dependent cells and cells that have been cleared
+- Spreadsheet persistence through JSON serialization and deserialization
 - Saving and loading spreadsheet data with error handling
-- Initial Dream server structure
+- Dream HTTP server with API endpoints for retrieving individual cells and cell ranges, updating cells, undo, redo, saving, loading, retrieving history availability, and checking server health
+- Integration with `Sheet` and `State` to manage spreadsheet updates and history
+- Asynchronous request handling using Lwt and `let%lwt`
+- HTTP error responses for invalid coordinates, malformed JSON, invalid spreadsheet data, and unavailable history operations
 
 **Design choices**
 - JSON serialization is separated from persistence to keep module responsibilities distinct.
 - Persistence stores raw cell inputs rather than evaluated values, allowing formulas and dependencies to be reconstructed when a spreadsheet is loaded.
-- Result types are used to communicate serialization, validation, and file operation errors.
+- Result and option types are used to communicate validation, serialization, and file operation errors.
+- The Dream server acts as an intermediary between the frontend and the spreadsheet engine without implementing spreadsheet calculations itself.
+- Cell updates return only affected cells rather than the entire spreadsheet, reducing unnecessary data transmission.
+- Undo, redo, and load operations use `Sheet.diff` to determine which cells need to be updated on the frontend.
+- Loading a spreadsheet replaces the current spreadsheet and resets its undo/redo history only after successful validation.
+- JSON provides a consistent communication format between the OCaml backend and ReScript frontend.
 - The core spreadsheet logic is separated from the server and frontend, allowing it to be tested independently.
-
-**Not done yet**
-- Complete Dream API endpoints and server state management
-- Connect the backend to the frontend
-- Integrate spreadsheet editing, undo, redo, saving, and loading through the API
 
 **Tests:** `test/test_json.ml`, `test/test_persistence.ml`
 
@@ -93,57 +98,90 @@ We ignore the parser.ml coverage in our final coverage report
 **Files:** `frontend/src/App.res`, `frontend/src/components/`, `frontend/src/utils/`, `frontend/src/global.css`
 
 **Working**
-- Frontend initialized using ReScript, React, and Vite
-- Modular component architecture
-- Header with Save and Load buttons
-- Toolbar with Undo and Redo buttons and an interactive sheet dimensions control
-- Formula bar with a dynamic cell reference display and input field
-- Reusable spreadsheet cell component
-- Interactive cell selection and highlighting
+- Frontend implemented using ReScript, React, and Vite
+- Modular component architecture with reusable components for the header, toolbar, formula bar, grid, cells, and sheet dimensions popover
+- Interactive cell selection, multi-cell drag selection, and Shift-click selection
 - Dynamic highlighting of selected row and column headers
 - Multi-letter column labels (AA, AB, AC, etc.)
-- Independent horizontal and vertical grid scrolling
-- Sticky row and column headers
+- Independent horizontal and vertical grid scrolling with sticky row and column headers
 - Adjustable spreadsheet dimensions through a popover with Apply and Cancel controls
-- Validation of positive integer spreadsheet dimensions
-- Automatic adjustment of the selected cell when resizing the spreadsheet
-- Keyboard navigation using arrow keys, Enter, and Tab
-- Boundary handling to prevent keyboard navigation outside the spreadsheet
-- Reusable coordinate utility functions
+- Dimension validation with a maximum of 500 rows, 100 columns, and 10,000 total cells
+- Automatic adjustment of selected coordinates when resizing the spreadsheet
+- Keyboard navigation using arrow keys, Enter, and Tab, with boundary handling
+- Direct cell editing through double-clicking or typing into a selected cell
+- Cell clearing using Backspace or Delete
+- Committing edits using Enter, Tab, or clicking away, and cancelling edits using Escape
+- Formula bar editing and synchronization with the selected cell
+- Highlighting cells referenced by formulas
+- Inserting individual cell references and rectangular ranges into formulas through clicking and dragging
+- Backend API integration using the browser Fetch API
+- Displaying evaluated cell values and updating dependent cells following spreadsheet operations
+- Functional Undo and Redo buttons that are enabled or disabled based on backend history availability
+- Saving spreadsheets as downloadable JSON files and loading spreadsheets from local JSON files
+- Dismissible error banners for failed API requests, invalid files, and unsuccessful spreadsheet operations
+- Reusable coordinate, dimension validation, JSON decoding, API, and file handling utilities
 - Reusable icon bindings through Lucide React
 
 **Design choices**
 - The interface is divided into reusable components with distinct responsibilities.
-- Spreadsheet rows and cells are generated programmatically rather than hardcoded.
-- Array transformations are used to generate React elements.
-- Shared React state is maintained in the parent spreadsheet component to synchronize cell selection, sheet dimensions, and child components.
+- Spreadsheet rows and cells are generated programmatically using higher-order array functions rather than hardcoded.
+- Shared React state is maintained in `Spreadsheet.res` to synchronize cell selection, editing, dimensions, history availability, and child components.
+- Two persistent maps store raw cell inputs and evaluated cell values separately, allowing the formula bar to display original formulas while the grid displays evaluated results.
+- `Array.reduce` is used to incorporate affected cells returned by the backend into the persistent maps.
+- React state setters trigger re-rendering when spreadsheet data changes.
+- Callback functions are passed through component props to handle user interactions while keeping shared state in the parent component.
+- Temporary editing state allows users to modify or cancel inputs without sending an API request for every keystroke. Completed edits are submitted only when the raw contents have changed.
+- React refs retain the current editing coordinate, draft input, and formula drag information across renders.
 - Pure coordinate utility functions are used for generating column labels, converting coordinates to A1-style references, and handling cell navigation.
 - Recursion is used to generate multi-letter column labels.
 - Temporary state is used in the dimensions popover so that changes are only applied when the user clicks Apply.
-- Pattern matching and option types are used to handle keyboard events and dimension validation.
-- The frontend is responsible for user interaction and rendering, while the OCaml backend is responsible for formula evaluation, dependency management, spreadsheet state, and persistence.
+- Pattern matching, option types, and result types are used to handle keyboard events, JSON decoding, validation, and API errors.
+- The frontend is responsible for user interaction and rendering, while the OCaml backend is responsible for formula evaluation, dependency management, authoritative spreadsheet state, and persistence.
 
-**Not done yet**
-- Automatic scrolling to the selected cell during keyboard navigation
-- Multi-cell selection
-- Direct cell editing
-- Formula bar editing and value synchronization
-- Maximum spreadsheet dimension limits
-- Backend API integration
-- Displaying evaluated cell values and updating dependent cells
-- Functional Undo, Redo, Save, and Load buttons
-- Automated frontend testing
+**Frontend and backend communication**
+- `Api.res` handles HTTP requests and parses backend JSON responses, returning a result based on the HTTP status.
+- `CellData.res` validates cell-related JSON responses and converts them into typed ReScript records.
+- `Spreadsheet.res` coordinates frontend operations, invokes API functions, and processes their results.
+- When a user commits an edit, `Spreadsheet.res` calls `Api.updateCell`, which sends the raw cell input to the Dream server.
+- The backend updates the spreadsheet, recalculates affected cells, and returns them as JSON.
+- The API decodes the response using `CellData`, and `Spreadsheet.res` uses `applyCells` to update its persistent maps and trigger the grid to re-render.
+- Undo, redo, and load operations use the same affected-cell update mechanism.
+- `FileUtils.res` handles browser-based file selection, JSON parsing, and file downloads.
 
-**If you wanna test it**
+**Algorithmic complexity**
+- Updating the frontend maps for k affected cells takes approximately O(k log(n + k + 1)) time, where n is the number of entries already stored in the maps.
+- Rendering the grid scales with the number of rows and columns, since cells are generated programmatically for the entire visible sheet configuration.
+- Dimension limits are enforced to prevent excessively large grids from affecting frontend performance.
+- Returning affected cells instead of the entire spreadsheet reduces the amount of data transmitted between the frontend and backend.
 
-    cd frontend
-    npm install
-    npx rescript build
-    npm run dev
+**Testing**
+- Manual integration testing of cell editing, keyboard navigation, formula references, dimension validation, dependent cell updates, undo/redo, saving, loading, and error handling.
+- Tested malformed JSON files, invalid spreadsheet structures, unavailable backend connections, and invalid spreadsheet dimensions.
+
+**Known limitations**
+- The grid does not use virtualization.
+- Resizing changes the displayed spreadsheet dimensions rather than deleting cells outside the new dimensions.
+- Formula references selected through clicking or dragging are appended to the current draft rather than inserted at the cursor position.
+- API requests are asynchronous but are not managed through a dedicated request queue.
+- Automated frontend and HTTP endpoint tests are not currently implemented.
+
+**Running the frontend and backend**
+
+From the root of the repository:
+
+```bash
+cd frontend
+npm install
+npx rescript build
+npm run dev:all
+```
+
+Open `http://localhost:5173` in a browser.
+
+The `dev:all` command starts the Dream backend, Vite development server, and ReScript compiler in watch mode. Vite proxies API requests to the Dream backend.
 
 **AI Usage:**
-- ChatGPT was used to support learning ReScript, help wit debugging, and generate test cases
-
+- ChatGPT was used to support learning ReScript, generate code skeletons, debug errors, develop test cases, and assist with documentation.
 
 ## Testing and Code Coverage
 
