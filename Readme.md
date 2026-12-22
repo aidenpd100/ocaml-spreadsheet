@@ -45,20 +45,32 @@ We ignore the parser.ml coverage in our final coverage report
 - `Sheet.set`: parses the input, updates the graph, and recomputes only the affected cells, in order; returns the cells whose display changed
 - Clearing a cell removes it but keeps its graph edges, so cells that read it update to treat it as empty
 - Circular references show `#CYCLE!` and never loop; breaking the cycle restores the values
-- `Sheet.set_many`, `of_raw` / `to_raw` (rebuild a sheet from saved raw inputs), `in_range` (page load), `diff` (which cells differ between two sheets, for undo/redo responses)
-- `History`: generic undo/redo over any persistent value (current state plus past and future stacks, with a size limit)
+- `Sheet.set_many`, `of_raw` / `to_raw` (rebuild a sheet from saved raw inputs), `in_range` (page load), `diff` (which cells differ between two sheets, for undo/redo and load responses)
+- `History`: generic undo/redo over any persistent value (current state plus past and future stacks, with a size limit); used by the server through `State` to hold the sheet's history
 
 **Design choices**
 - Everything is persistent: `set` returns a new sheet and the old one is unchanged, so undo just keeps old `Sheet.t` values; unchanged cells are shared between versions
 - The graph stores both directions so "what depends on this cell" is a lookup, not a scan of the whole sheet
 - Recalculation only touches cells downstream of the edit, not the whole sheet
+- Kahn's algorithm runs only on the affected cells and counts only inputs that are also being recomputed; inputs outside that set haven't changed, so nothing waits on them
 - A cell that reads a `#CYCLE!` cell is also `#CYCLE!`, even when it is recomputed for some other reason, so results don't depend on the order edits were made
+- Each formula is parsed once, when its cell is edited; the AST is stored in the cell and re-evaluated when inputs change
+- `History` is polymorphic (`'a History.t`), so it has no dependency on `Sheet`
 - Standard library only (`Map.Make`, `Set.Make`); the DFS and Kahn's loop use explicit lists, so a 100,000-cell chain doesn't overflow the stack
 
-**Not done yet**
-- Hooking `Sheet` and `History` into the Dream server (`Sheet.t History.t` as the server state; undo/redo replies use `Sheet.diff`), together with Nikay
+**Algorithmic complexity** (n = cells with edges, d = cells a formula reads)
+- `set_deps`: O(d log n)
+- `recalc_plan`: O((R + E) log n), where R is the number of affected cells and E the number of edges between them, so the cost depends on the size of the change, not the size of the sheet
+- `History.undo` / `redo`: O(1); storing past sheets costs memory proportional to what changed, because persistent maps share structure
+- `Sheet.diff` and `Sheet.in_range`: O(number of stored cells)
+
+**Known limitations**
+- Copy/paste with relative references (a stretch goal) was not implemented
 
 **Tests:** `test/test_depgraph.ml`, `test/test_sheet.ml`, `test/test_history.ml`
+- Depgraph: unit tests for edge updates, chains, diamonds, self-loops, cycles and cells downstream of them, breaking a cycle, and a 100,000-cell chain; QCheck properties on random graphs: forward and reverse maps always agree, the latest `set_deps` wins, and every plan contains exactly the affected keys in a valid topological order
+- Sheet: the Design.md mock-use scenarios (chains, ranges, every error type, cycles, clearing a referenced cell, save/load, `diff`); QCheck property that random edits applied one at a time give the same values as rebuilding the sheet from scratch
+- History: undo/redo order, redo cleared by a new edit, the history limit, and a QCheck property that undoing a push restores the previous state
 
 **AI Usage:**
 - Claude helped to strategize some design decisions and was particularly helpful for ensuring I could cover edge cases in the test files.
@@ -189,9 +201,9 @@ The project currently has 99 passing tests across seven test suites.
 
 Code coverage was measured using `bisect_ppx_ng`.
 
-- Overall instrumented backend library coverage: 81.76%
+- Overall instrumented backend library coverage: 84.33%
 - Coordinate module: 94.12%
-- JSON module: 93.55%
+- JSON module: 100%
 - Persistence module: 100%
 - Dependency graph module: 100%
 - History module: 91.67%
